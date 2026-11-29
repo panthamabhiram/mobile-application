@@ -291,7 +291,9 @@ class LocalAudioEngine {
   private analyserNode: AnalyserNode | null = null;
   private blobUrlCache = new Map<string, string>();
   private fallbackUrlCache = new Map<string, string>();
+  private fallbackPromises = new Map<string, Promise<string | null>>();
   private fallbackAttempted = new Set<string>();
+  private stallTimer: number | null = null;
   private currentTrack: TrackObject | null = null;
   private currentTrackId: string | null = null;
   private callbacks: EngineCallbacks | null = null;
@@ -312,10 +314,17 @@ class LocalAudioEngine {
       if (!this.callbacks) return;
       const pos = Math.floor(this.audioEl.currentTime * 1000);
       const dur = Number.isFinite(this.audioEl.duration) ? Math.floor(this.audioEl.duration * 1000) : 0;
+      if (pos > 0) this.clearStallTimer();
       this.callbacks.onTimeUpdate(pos, dur);
     });
 
+    this.audioEl.addEventListener('playing', () => {
+      this.clearStallTimer();
+      this.callbacks?.onPlayStateChange(true);
+    });
+
     this.audioEl.addEventListener('ended', () => {
+      this.clearStallTimer();
       this.callbacks?.onEnded();
     });
 
@@ -328,6 +337,7 @@ class LocalAudioEngine {
     });
 
     this.audioEl.addEventListener('error', () => {
+      this.clearStallTimer();
       const active = this.currentTrack;
       if (active && !this.fallbackAttempted.has(active.id)) {
         void this.playFallback(active);
@@ -335,10 +345,17 @@ class LocalAudioEngine {
     });
   }
 
-  private async ensureWebAudioGraph(): Promise<void> {
+  private clearStallTimer(): void {
+    if (this.stallTimer !== null) {
+      window.clearTimeout(this.stallTimer);
+      this.stallTimer = null;
+    }
+  }
+
+  private ensureWebAudioGraph(): void {
     if (this.audioCtx) {
       if (this.audioCtx.state === 'suspended') {
-        await this.audioCtx.resume();
+        void this.audioCtx.resume();
       }
       return;
     }
@@ -369,17 +386,28 @@ class LocalAudioEngine {
     this.callbacks = cb;
   }
 
+  private getOrFetchItunesUrl(track: TrackObject): Promise<string | null> {
+    const cached = this.fallbackUrlCache.get(track.id);
+    if (cached) return Promise.resolve(cached);
+    const inflight = this.fallbackPromises.get(track.id);
+    if (inflight) return inflight;
+    const p = fetchItunesDirectFallback(track).then((url) => {
+      if (url) this.fallbackUrlCache.set(track.id, url);
+      this.fallbackPromises.delete(track.id);
+      return url;
+    });
+    this.fallbackPromises.set(track.id, p);
+    return p;
+  }
+
   private async playFallback(track: TrackObject): Promise<void> {
     if (this.fallbackAttempted.has(track.id)) return;
     this.fallbackAttempted.add(track.id);
+    this.clearStallTimer();
 
     let url: string | undefined = this.fallbackUrlCache.get(track.id);
     if (!url && track.source !== 'demo') {
-      const itunesUrl = await fetchItunesDirectFallback(track);
-      if (itunesUrl) {
-        this.fallbackUrlCache.set(track.id, itunesUrl);
-        url = itunesUrl;
-      }
+      url = (await this.getOrFetchItunesUrl(track)) || undefined;
     }
     if (!url) {
       let wavUrl = this.blobUrlCache.get(track.id);
@@ -391,6 +419,7 @@ class LocalAudioEngine {
     }
 
     if (this.currentTrackId !== track.id) return;
+    this.ensureWebAudioGraph();
     this.audioEl.src = url;
     this.audioEl.currentTime = 0;
     try {
@@ -401,8 +430,9 @@ class LocalAudioEngine {
   }
 
   public async loadAndPlay(track: TrackObject): Promise<void> {
-    await this.ensureWebAudioGraph();
+    this.ensureWebAudioGraph();
     this.currentTrack = track;
+    this.clearStallTimer();
 
     const cachedFallback = this.fallbackUrlCache.get(track.id);
     let url = cachedFallback;
@@ -428,6 +458,16 @@ class LocalAudioEngine {
       this.audioEl.currentTime = 0;
     }
 
+    // Pre-warm iTunes fallback in parallel so any stalled Render stream switches in <=1.8s
+    if (!cachedFallback && track.source !== 'demo') {
+      void this.getOrFetchItunesUrl(track);
+      this.stallTimer = window.setTimeout(() => {
+        if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
+          void this.playFallback(track);
+        }
+      }, 1800);
+    }
+
     try {
       await this.audioEl.play();
     } catch {
@@ -436,7 +476,7 @@ class LocalAudioEngine {
   }
 
   public async resume(): Promise<void> {
-    await this.ensureWebAudioGraph();
+    this.ensureWebAudioGraph();
     if (this.audioEl.src) {
       try {
         await this.audioEl.play();
