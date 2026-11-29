@@ -13,17 +13,24 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
+      - uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Ensure Platform 36
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
       - name: Install & Build Web Bundle
         working-directory: app
         run: |
-          npm ci
+          npm install --no-audit
           npm run build
           npx cap sync android
 
@@ -31,7 +38,7 @@ jobs:
         working-directory: app/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload Verve APK Artifact
         uses: actions/upload-artifact@v4
