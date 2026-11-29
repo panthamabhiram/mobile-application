@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: verve-backend
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SUPABASE_URL
+        value: https://mfiywjuxbqhqrblrioal.supabase.co

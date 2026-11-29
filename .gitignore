@@ -1,0 +1,35 @@
+# Dependencies & Virtual Environments
+node_modules/
+app/node_modules/
+.venv/
+backend/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+# Build Outputs
+dist/
+app/dist/
+*.tsbuildinfo
+
+# Environment Secrets & Local Databases
+.env
+.env.*
+!.env.example
+!app/.env.production
+app/.env
+backend/.env
+*.db
+backend/spotify_re.db
+
+# Android / Capacitor Build Caches
+app/android/.gradle/
+app/android/build/
+app/android/app/build/
+app/android/local.properties
+*.jks
+*.keystore
+
+# OS / Editor
+.DS_Store
+Thumbs.db

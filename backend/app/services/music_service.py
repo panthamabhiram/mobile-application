@@ -1,0 +1,583 @@
+import asyncio
+import re
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+import httpx
+import yt_dlp
+from ytmusicapi import YTMusic
+
+ytmusic = YTMusic()
+
+ACCENT_PALETTE = [
+    "#9b1c64",
+    "#1a6b73",
+    "#8d5524",
+    "#1e4fa3",
+    "#a6261f",
+    "#3f51b5",
+    "#1db954",
+    "#7b1fa2",
+    "#b06239",
+]
+
+
+def pick_accent(seed: str) -> str:
+    h = 0
+    for ch in seed:
+        h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+    return ACCENT_PALETTE[h % len(ACCENT_PALETTE)]
+
+
+def upscale_yt_thumb(thumbnails: Optional[List[Dict[str, Any]]]) -> str:
+    if not thumbnails:
+        return ""
+    url = thumbnails[-1].get("url", "")
+    # Upgrade lh3.googleusercontent.com sizes to 600x600; leave yt3/i.ytimg untouched so ORB/CDN never blocks
+    if "lh3.googleusercontent.com" in url:
+        url = re.sub(r"=w\d+-h\d+[^&]*$", "=w600-h600-l90-rj", url)
+    return url
+
+
+def parse_duration_ms(dur_str: Optional[str], duration_seconds: Optional[int] = None) -> int:
+    if duration_seconds and duration_seconds > 0:
+        return int(duration_seconds) * 1000
+    if not dur_str:
+        return 180000
+    parts = [int(p) for p in dur_str.split(":") if p.isdigit()]
+    if len(parts) == 2:
+        return (parts[0] * 60 + parts[1]) * 1000
+    if len(parts) == 3:
+        return (parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000
+    return 180000
+
+
+def map_yt_song(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    vid = item.get("videoId")
+    title = item.get("title")
+    if not vid or not title:
+        return None
+
+    artists_raw = item.get("artists") or []
+    artists = []
+    for idx, a in enumerate(artists_raw):
+        name = a.get("name") or "Unknown Artist"
+        aid = a.get("id") or f"yt-art-{abs(hash(name)) % 1000000}"
+        artists.append({"id": aid, "name": name, "uri": f"spotify:artist:{aid}"})
+    if not artists:
+        artists = [{"id": "yt-art-unknown", "name": "Unknown Artist", "uri": "spotify:artist:yt-art-unknown"}]
+
+    album_obj = item.get("album") or {}
+    album_id = album_obj.get("id") or f"yt-alb-{vid}"
+    album_name = album_obj.get("name") or title
+    thumb = upscale_yt_thumb(item.get("thumbnails"))
+    duration_ms = parse_duration_ms(item.get("duration"), item.get("duration_seconds"))
+    accent = pick_accent(album_name or title)
+
+    return {
+        "id": vid,
+        "name": title,
+        "uri": f"spotify:track:{vid}",
+        "albumId": album_id,
+        "albumName": album_name,
+        "artists": artists,
+        "duration_ms": duration_ms,
+        "explicit": bool(item.get("isExplicit", False)),
+        "track_number": 1,
+        "playCount": 12000000 + (abs(hash(vid)) % 75000000),
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "accentColor": accent,
+        "previewUrl": f"/api/stream/{vid}",
+        "genre": "Full Audio",
+        "source": "youtube",
+        "synth": {"bpm": 120, "rootMidi": 60, "chords": [[60, 64, 67]], "style": "synthwave"},
+        "lyrics": [],
+    }
+
+
+def map_yt_album(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    bid = item.get("browseId")
+    title = item.get("title")
+    if not bid or not title:
+        return None
+    artists = [
+        {"id": a.get("id") or f"yt-art-{abs(hash(a.get('name', ''))) % 100000}", "name": a.get("name", "Artist"), "uri": f"spotify:artist:{a.get('id') or 'x'}"}
+        for a in (item.get("artists") or [])
+    ]
+    thumb = upscale_yt_thumb(item.get("thumbnails"))
+    return {
+        "id": bid,
+        "name": title,
+        "uri": f"spotify:album:{bid}",
+        "album_type": (item.get("type") or "album").lower() if (item.get("type") or "").lower() in ("album", "single", "compilation") else "album",
+        "release_date": str(item.get("year") or "2025"),
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "artists": artists or [{"id": "yt-art-unknown", "name": "Various Artists", "uri": "spotify:artist:yt-art-unknown"}],
+        "accentColor": pick_accent(title),
+        "label": "Full Album",
+        "copyright": "",
+        "trackIds": [],
+        "source": "youtube",
+    }
+
+
+def map_yt_artist(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    cid = item.get("browseId")
+    name = item.get("artist") or item.get("title")
+    if not cid or not name:
+        return None
+    thumb = upscale_yt_thumb(item.get("thumbnails"))
+    return {
+        "id": cid,
+        "name": name,
+        "uri": f"spotify:artist:{cid}",
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "genres": ["Music"],
+        "monthlyListeners": 5000000 + (abs(hash(cid)) % 25000000),
+        "verified": True,
+        "bio": f"{name} — full catalog powered by FastAPI & YouTube Music.",
+        "accentColor": pick_accent(name),
+        "source": "youtube",
+    }
+
+
+def map_yt_playlist(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    pid = item.get("browseId")
+    if not pid:
+        return None
+    clean_id = pid[2:] if pid.startswith("VL") else pid
+    title = item.get("title") or "Playlist"
+    author = item.get("author") or "Curated"
+    thumb = upscale_yt_thumb(item.get("thumbnails"))
+    return {
+        "id": clean_id,
+        "name": title,
+        "uri": f"spotify:playlist:{clean_id}",
+        "description": f"Curated playlist by {author} • Full-length songs",
+        "owner": {"id": "ytmusic", "display_name": author},
+        "public": True,
+        "collaborative": False,
+        "followers": 120000 + (abs(hash(clean_id)) % 900000),
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "accentColor": pick_accent(title),
+        "trackIds": [],
+        "source": "youtube",
+    }
+
+
+# Simple TTL caches & single-flight extraction locks
+_search_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_home_cache: Optional[Tuple[float, Dict[str, Any]]] = None
+_stream_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_stream_locks: Dict[str, asyncio.Lock] = {}
+_lyrics_cache: Dict[str, List[Dict[str, Any]]] = {}
+_extract_sem = asyncio.Semaphore(4)
+
+
+async def search_all(query: str) -> Dict[str, Any]:
+    key = query.strip().lower()
+    now = time.time()
+    if key in _search_cache and now - _search_cache[key][0] < 600:
+        return _search_cache[key][1]
+
+    def _run():
+        songs_raw = ytmusic.search(query, filter="songs", limit=25)
+        albums_raw = ytmusic.search(query, filter="albums", limit=10)
+        artists_raw = ytmusic.search(query, filter="artists", limit=10)
+        playlists_raw = ytmusic.search(query, filter="playlists", limit=10)
+        return songs_raw, albums_raw, artists_raw, playlists_raw
+
+    songs_raw, albums_raw, artists_raw, playlists_raw = await asyncio.to_thread(_run)
+
+    tracks = [t for t in (map_yt_song(x) for x in songs_raw) if t]
+    albums = [a for a in (map_yt_album(x) for x in albums_raw) if a]
+    artists = [a for a in (map_yt_artist(x) for x in artists_raw) if a]
+    playlists = [p for p in (map_yt_playlist(x) for x in playlists_raw) if p]
+
+    payload = {
+        "tracks": tracks,
+        "albums": albums,
+        "artists": artists,
+        "playlists": playlists,
+    }
+    _search_cache[key] = (now, payload)
+    # Pre-warm top 4 search results in background for near-instant Play
+    schedule_prefetch([t["id"] for t in tracks[:4]])
+    return payload
+
+
+async def get_home_feeds() -> Dict[str, Any]:
+    global _home_cache
+    now = time.time()
+    if _home_cache and now - _home_cache[0] < 600:
+        return _home_cache[1]
+
+    def _fetch():
+        telugu = ytmusic.search("telugu latest songs 2025 2026", filter="songs", limit=12)
+        hindi = ytmusic.search("hindi latest songs bollywood 2025 2026", filter="songs", limit=12)
+        tamil = ytmusic.search("tamil latest songs 2025 2026", filter="songs", limit=12)
+        global_pop = ytmusic.search("global top pop hits 2025 2026", filter="songs", limit=12)
+        playlists_in = ytmusic.search("top telugu hindi hits playlist", filter="playlists", limit=10)
+        charts = ytmusic.get_charts("IN")
+        return telugu, hindi, tamil, global_pop, playlists_in, charts
+
+    telugu, hindi, tamil, global_pop, playlists_in, charts = await asyncio.to_thread(_fetch)
+
+    top_artists = [a for a in (map_yt_artist(x) for x in charts.get("artists", [])[:12]) if a]
+    featured_playlists = [p for p in (map_yt_playlist(x) for x in playlists_in) if p]
+
+    payload = {
+        "teluguLatest": [t for t in (map_yt_song(x) for x in telugu) if t],
+        "hindiLatest": [t for t in (map_yt_song(x) for x in hindi) if t],
+        "tamilLatest": [t for t in (map_yt_song(x) for x in tamil) if t],
+        "globalHits": [t for t in (map_yt_song(x) for x in global_pop) if t],
+        "topArtists": top_artists,
+        "featuredPlaylists": featured_playlists,
+    }
+    _home_cache = (now, payload)
+    # Pre-warm first few Telugu & Global tracks in background
+    schedule_prefetch([t["id"] for t in payload["teluguLatest"][:3]] + [t["id"] for t in payload["globalHits"][:2]])
+    return payload
+
+
+async def get_album_detail(browse_id: str) -> Optional[Dict[str, Any]]:
+    def _run():
+        return ytmusic.get_album(browse_id)
+
+    try:
+        raw = await asyncio.to_thread(_run)
+    except Exception:
+        return None
+
+    thumb = upscale_yt_thumb(raw.get("thumbnails"))
+    title = raw.get("title") or "Album"
+    accent = pick_accent(title)
+    artists = [
+        {"id": a.get("id") or f"yt-art-{idx}", "name": a.get("name", "Artist"), "uri": f"spotify:artist:{a.get('id') or idx}"}
+        for idx, a in enumerate(raw.get("artists") or [])
+    ]
+    tracks = []
+    for idx, t in enumerate(raw.get("tracks") or []):
+        vid = t.get("videoId")
+        if not vid:
+            continue
+        t_artists = [
+            {"id": a.get("id") or f"yt-art-{i}", "name": a.get("name", "Artist"), "uri": f"spotify:artist:{a.get('id') or i}"}
+            for i, a in enumerate(t.get("artists") or raw.get("artists") or [])
+        ]
+        tracks.append(
+            {
+                "id": vid,
+                "name": t.get("title", "Track"),
+                "uri": f"spotify:track:{vid}",
+                "albumId": browse_id,
+                "albumName": title,
+                "artists": t_artists,
+                "duration_ms": parse_duration_ms(t.get("duration"), t.get("duration_seconds")),
+                "explicit": bool(t.get("isExplicit", False)),
+                "track_number": idx + 1,
+                "playCount": 9000000 + (abs(hash(vid)) % 50000000),
+                "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+                "accentColor": accent,
+                "previewUrl": f"/api/stream/{vid}",
+                "genre": "Full Audio",
+                "source": "youtube",
+                "synth": {"bpm": 120, "rootMidi": 60, "chords": [[60, 64, 67]], "style": "synthwave"},
+                "lyrics": [],
+            }
+        )
+
+    album = {
+        "id": browse_id,
+        "name": title,
+        "uri": f"spotify:album:{browse_id}",
+        "album_type": (raw.get("type") or "album").lower() if (raw.get("type") or "").lower() in ("album", "single", "compilation") else "album",
+        "release_date": str(raw.get("year") or "2025"),
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "artists": artists,
+        "accentColor": accent,
+        "label": "YouTube Music",
+        "copyright": f"© {raw.get('year') or '2025'} {artists[0]['name'] if artists else ''}",
+        "trackIds": [t["id"] for t in tracks],
+        "source": "youtube",
+    }
+    return {"album": album, "tracks": tracks}
+
+
+async def get_artist_detail(channel_id: str) -> Optional[Dict[str, Any]]:
+    def _run():
+        return ytmusic.get_artist(channel_id)
+
+    try:
+        raw = await asyncio.to_thread(_run)
+    except Exception:
+        return None
+
+    name = raw.get("name") or "Artist"
+    thumb = upscale_yt_thumb(raw.get("thumbnails"))
+    accent = pick_accent(name)
+
+    songs_raw = (raw.get("songs") or {}).get("results") or []
+    tracks = [t for t in (map_yt_song(x) for x in songs_raw) if t]
+
+    albums_raw = (raw.get("albums") or {}).get("results") or []
+    singles_raw = (raw.get("singles") or {}).get("results") or []
+    albums = []
+    for x in albums_raw + singles_raw:
+        bid = x.get("browseId")
+        if not bid:
+            continue
+        athumb = upscale_yt_thumb(x.get("thumbnails"))
+        albums.append(
+            {
+                "id": bid,
+                "name": x.get("title", "Release"),
+                "uri": f"spotify:album:{bid}",
+                "album_type": "single" if x in singles_raw else "album",
+                "release_date": str(x.get("year") or "2025"),
+                "images": [{"url": athumb, "width": 600, "height": 600}] if athumb else [],
+                "artists": [{"id": channel_id, "name": name, "uri": f"spotify:artist:{channel_id}"}],
+                "accentColor": accent,
+                "label": name,
+                "copyright": "",
+                "trackIds": [],
+                "source": "youtube",
+            }
+        )
+
+    artist = {
+        "id": channel_id,
+        "name": name,
+        "uri": f"spotify:artist:{channel_id}",
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "genres": ["Full Catalog"],
+        "monthlyListeners": 8500000 + (abs(hash(channel_id)) % 22000000),
+        "verified": True,
+        "bio": raw.get("description") or f"{name} — streaming full-length tracks via FastAPI.",
+        "accentColor": accent,
+        "source": "youtube",
+    }
+    return {"artist": artist, "tracks": tracks, "albums": albums}
+
+
+async def get_playlist_detail(playlist_id: str) -> Optional[Dict[str, Any]]:
+    def _run():
+        return ytmusic.get_playlist(playlist_id, limit=40)
+
+    try:
+        raw = await asyncio.to_thread(_run)
+    except Exception:
+        return None
+
+    title = raw.get("title") or "Playlist"
+    thumb = upscale_yt_thumb(raw.get("thumbnails"))
+    accent = pick_accent(title)
+    tracks = [t for t in (map_yt_song(x) for x in (raw.get("tracks") or [])) if t]
+
+    playlist = {
+        "id": playlist_id,
+        "name": title,
+        "uri": f"spotify:playlist:{playlist_id}",
+        "description": raw.get("description") or f"Curated playlist • {len(tracks)} full-length tracks",
+        "owner": {"id": "ytmusic", "display_name": (raw.get("author") or {}).get("name", "Music")},
+        "public": True,
+        "collaborative": False,
+        "followers": 250000,
+        "images": [{"url": thumb, "width": 600, "height": 600}] if thumb else [],
+        "accentColor": accent,
+        "trackIds": [t["id"] for t in tracks],
+        "isUserCreated": False,
+    }
+    return {"playlist": playlist, "tracks": tracks}
+
+
+def _parse_lrc(lrc_text: str) -> List[Dict[str, Any]]:
+    lines = []
+    pat = re.compile(r"^\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)$")
+    for raw in lrc_text.splitlines():
+        m = pat.match(raw.strip())
+        if m:
+            mins, secs, ms_str, words = m.groups()
+            words = words.strip()
+            if words:
+                ms = int(ms_str.ljust(3, "0"))
+                lines.append({"timeMs": (int(mins) * 60 + int(secs)) * 1000 + ms, "words": words})
+    return lines
+
+
+async def get_lyrics(video_id: str, title: str = "", artist: str = "") -> List[Dict[str, Any]]:
+    if video_id in _lyrics_cache:
+        return _lyrics_cache[video_id]
+
+    # 1. Try LRCLIB for time-synced karaoke lyrics
+    if title:
+        clean_title = re.sub(r"\s*\(From.*?\)|\s*\[.*?\]", "", title, flags=re.IGNORECASE).strip()
+        try:
+            async with httpx.AsyncClient(timeout=6.0) as client:
+                r = await client.get("https://lrclib.net/api/search", params={"q": f"{clean_title} {artist}".strip()})
+                if r.status_code == 200:
+                    items = r.json()
+                    best = next((i for i in items if i.get("syncedLyrics")), items[0] if items else None)
+                    if best and best.get("syncedLyrics"):
+                        parsed = _parse_lrc(best["syncedLyrics"])
+                        if parsed:
+                            _lyrics_cache[video_id] = parsed
+                            return parsed
+                    elif best and best.get("plainLyrics"):
+                        parsed = [
+                            {"timeMs": idx * 3500, "words": ln.strip()}
+                            for idx, ln in enumerate(best["plainLyrics"].splitlines())
+                            if ln.strip()
+                        ]
+                        _lyrics_cache[video_id] = parsed
+                        return parsed
+        except Exception:
+            pass
+
+    # 2. Fallback to YTMusic watch playlist lyrics
+    def _yt_lyrics():
+        watch = ytmusic.get_watch_playlist(video_id)
+        lid = watch.get("lyrics")
+        if not lid:
+            return []
+        lyr = ytmusic.get_lyrics(lid)
+        text = (lyr or {}).get("lyrics") or ""
+        return [{"timeMs": idx * 3500, "words": ln.strip()} for idx, ln in enumerate(text.splitlines()) if ln.strip()]
+
+    try:
+        yt_lines = await asyncio.to_thread(_yt_lyrics)
+        _lyrics_cache[video_id] = yt_lines
+        return yt_lines
+    except Exception:
+        return []
+
+
+_last_stream_errors: Dict[str, str] = {}
+
+
+def get_last_stream_error(video_id: str) -> str:
+    return _last_stream_errors.get(video_id, "")
+
+
+async def resolve_stream_info(video_id: str, force_refresh: bool = False) -> Optional[Dict[str, Any]]:
+    now = time.time()
+    if not force_refresh and video_id in _stream_cache:
+        ts, cached = _stream_cache[video_id]
+        if now - ts < 5400:  # 90-min TTL
+            return cached
+
+    lock = _stream_locks.setdefault(video_id, asyncio.Lock())
+    async with lock:
+        # Re-check cache after acquiring single-flight lock
+        now = time.time()
+        if not force_refresh and video_id in _stream_cache:
+            ts, cached = _stream_cache[video_id]
+            if now - ts < 5400:
+                return cached
+
+        def _extract():
+            import base64
+            import os
+            import tempfile
+
+            base_opts: Dict[str, Any] = {
+                "format": "bestaudio[ext=m4a][abr>=128]/bestaudio[abr>=160]/bestaudio[ext=m4a]/bestaudio/best",
+                "quiet": True,
+                "no_warnings": True,
+                "skip_download": True,
+                "noplaylist": True,
+                "youtube_include_dash_manifest": False,
+                "youtube_include_hls_manifest": False,
+            }
+            yt_cookies = os.getenv("YT_COOKIES", "").strip()
+            if yt_cookies:
+                cookie_file = os.path.join(tempfile.gettempdir(), "yt_cookies.txt")
+                if os.path.exists(yt_cookies):
+                    cookie_file = yt_cookies
+                else:
+                    try:
+                        decoded = base64.b64decode(yt_cookies).decode("utf-8")
+                        if "# Netscape" in decoded or "\t" in decoded:
+                            with open(cookie_file, "w", encoding="utf-8") as cf:
+                                cf.write(decoded)
+                        else:
+                            with open(cookie_file, "w", encoding="utf-8") as cf:
+                                cf.write(yt_cookies)
+                    except Exception:
+                        with open(cookie_file, "w", encoding="utf-8") as cf:
+                            cf.write(yt_cookies)
+                base_opts["cookiefile"] = cookie_file
+
+            client_attempts = [
+                ["android_vr"],
+                ["tv_embedded", "ios"],
+                None,
+            ]
+            last_err = ""
+            for clients in client_attempts:
+                opts = dict(base_opts)
+                if clients:
+                    opts["extractor_args"] = {"youtube": {"player_client": clients}}
+                try:
+                    with yt_dlp.YoutubeDL(opts) as ydl:
+                        info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+                        if info and info.get("url"):
+                            return {
+                                "url": info["url"],
+                                "ext": info.get("ext", "m4a"),
+                                "duration": info.get("duration", 0),
+                                "filesize": info.get("filesize") or info.get("filesize_approx") or 0,
+                                "headers": info.get("http_headers") or {},
+                            }
+                except Exception as exc:
+                    last_err = str(exc)
+            raise RuntimeError(last_err or "yt-dlp returned no stream url")
+
+        try:
+            async with _extract_sem:
+                data = await asyncio.to_thread(_extract)
+            _last_stream_errors.pop(video_id, None)
+            _stream_cache[video_id] = (time.time(), data)
+            return data
+        except Exception as exc:
+            _last_stream_errors[video_id] = str(exc)[:300]
+            # Graceful fallback to official iTunes AAC/M4A stream when cloud IP lacks YouTube cookies
+            try:
+                def _song_meta():
+                    info = ytmusic.get_song(video_id)
+                    vd = (info or {}).get("videoDetails") or {}
+                    return (vd.get("title") or "").strip(), (vd.get("author") or "").strip()
+
+                title, author = await asyncio.to_thread(_song_meta)
+                if title:
+                    term = f"{title} {author}".strip()
+                    async with httpx.AsyncClient(timeout=8.0) as client:
+                        r = await client.get(
+                            "https://itunes.apple.com/search",
+                            params={"term": term, "media": "music", "entity": "song", "limit": 1},
+                        )
+                        if r.status_code == 200:
+                            results = r.json().get("results") or []
+                            if results and results[0].get("previewUrl"):
+                                fallback_data = {
+                                    "url": results[0]["previewUrl"],
+                                    "ext": "m4a",
+                                    "duration": int((results[0].get("trackTimeMillis") or 30000) / 1000),
+                                    "filesize": 0,
+                                    "headers": {"User-Agent": "Mozilla/5.0"},
+                                }
+                                _stream_cache[video_id] = (time.time(), fallback_data)
+                                return fallback_data
+            except Exception:
+                pass
+            return None
+
+
+def schedule_prefetch(video_ids: List[str]) -> None:
+    async def _worker(vid: str):
+        if vid and not vid.startswith("trk-"):
+            await resolve_stream_info(vid)
+
+    for vid in video_ids[:6]:
+        if vid and vid not in _stream_cache:
+            asyncio.create_task(_worker(vid))

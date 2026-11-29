@@ -1,0 +1,110 @@
+/* Spotify Encore Design System Tokens — Reverse Engineered from open.spotify.com */
+:root,
+.encore-dark-theme {
+  /* Base Surfaces */
+  --background-base: #121212;
+  --background-highlight: #1f1f1f;
+  --background-press: #000000;
+  --background-elevated-base: #1f1f1f;
+  --background-elevated-highlight: #2a2a2a;
+  --background-elevated-press: #191919;
+  --background-tinted-base: rgba(255, 255, 255, 0.1);
+  --background-tinted-highlight: rgba(255, 255, 255, 0.14);
+  --background-tinted-press: rgba(255, 255, 255, 0.21);
+
+  /* Text Tokens */
+  --text-base: #ffffff;
+  --text-subdued: #b3b3b3;
+  --text-bright-accent: #1ed760;
+  --text-negative: #f3727f;
+  --text-warning: #ffa42b;
+  --text-positive: #1ed760;
+  --text-announcement: #539df5;
+
+  /* Essential & Decorative */
+  --essential-base: #ffffff;
+  --essential-subdued: #7c7c7c;
+  --essential-bright-accent: #1ed760;
+  --essential-negative: #ed2c3f;
+  --essential-warning: #ffa42b;
+  --essential-positive: #1ed760;
+  --decorative-base: #ffffff;
+  --decorative-subdued: #292929;
+
+  /* Brand & Component Surfaces (Verve Posh Emerald) */
+  --spotify-green: #10b981;
+  --spotify-green-bright: #10b981;
+  --spotify-green-hover: #34d399;
+  --spotify-green-press: #059669;
+  --menu-surface: #282828;
+  --snackbar-surface: #313131;
+  --npb-background: #000000;
+  --backdrop-overlay: rgba(0, 0, 0, 0.72);
+
+  /* Typography */
+  --encore-body-font-stack: 'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --encore-title-font-stack: 'Plus Jakarta Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --encore-bodyMono-font-stack: 'JetBrains Mono', monospace;
+
+  /* Layout & Spacing */
+  --panel-gap: 8px;
+  --global-nav-height: 64px;
+  --now-playing-bar-height: 72px;
+  --left-sidebar-width: 340px;
+  --right-sidebar-width: 340px;
+
+  --encore-spacing-tighter-5: 2px;
+  --encore-spacing-tighter-4: 4px;
+  --encore-spacing-tighter-3: 6px;
+  --encore-spacing-tighter-2: 8px;
+  --encore-spacing-tighter: 12px;
+  --encore-spacing-base: 16px;
+  --encore-spacing-looser: 20px;
+  --encore-spacing-looser-2: 24px;
+  --encore-spacing-looser-3: 32px;
+
+  /* Control Sizes & Radii */
+  --encore-control-size-smaller: 32px;
+  --encore-control-size-base: 48px;
+  --encore-control-size-larger: 56px;
+
+  --encore-corner-radius-smaller: 2px;
+  --encore-corner-radius-base: 4px;
+  --encore-corner-radius-larger: 6px;
+  --encore-corner-radius-larger-2: 8px;
+  --encore-border-radius-rounded: 9999px;
+
+  /* Shadows */
+  --encore-overlay-box-shadow: 0 4px 12px 0 rgba(0, 0, 0, 0.3);
+  --encore-card-play-shadow: 0 8px 8px rgba(0, 0, 0, 0.3);
+  --encore-tooltip-shadow: 0 16px 24px rgba(0, 0, 0, 0.3), 0 6px 8px rgba(0, 0, 0, 0.2);
+  --encore-hero-cover-shadow: 0 4px 60px rgba(0, 0, 0, 0.5);
+
+  /* Motion */
+  --encore-shortest-1: 50ms;
+  --encore-shortest-2: 100ms;
+  --encore-shortest-3: 150ms;
+  --encore-shortest-4: 200ms;
+  --encore-short-1: 250ms;
+  --encore-short-2: 300ms;
+  --encore-productive: cubic-bezier(0.3, 0, 0, 1);
+  --encore-productive-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --encore-productive-accelerate: cubic-bezier(0.8, 0, 1, 1);
+}
+
+.encore-bright-accent-set {
+  --background-base: #1ed760;
+  --background-highlight: #3be477;
+  --background-press: #1abc54;
+  --text-base: #000000;
+  --essential-base: #000000;
+}
+
+.encore-inverted-light-set {
+  --background-base: #ffffff;
+  --background-highlight: #f0f0f0;
+  --background-press: #c7c7c7;
+  --text-base: #000000;
+  --text-subdued: #5a5a5a;
+  --essential-bright-accent: #169f47;
+}

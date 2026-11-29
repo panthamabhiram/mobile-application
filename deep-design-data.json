@@ -1,0 +1,4559 @@
+{
+  "cssAnalysis": {
+    "fontFaces": [],
+    "mediaQueries": [
+      "(min-width: 600px)",
+      "(max-width: 599.95px)",
+      "only screen and (min-width: 426px) and (max-width: 896px) and (orientation: landscape)",
+      "only screen and (max-width: 600px)",
+      "(min-width: 400px)",
+      "(min-width: 550px)",
+      "only screen and (max-width: 425px)",
+      "only screen and (max-width: 550px)",
+      "only screen and (min-width: 426px) and (max-width: 896px)",
+      "only screen and (min-width: 550px)",
+      "only screen and (min-width: 425px) and (max-width: 550px)",
+      "only screen and (min-width: 769px)",
+      "only screen and (min-width: 897px) and (max-width: 1023px)",
+      "only screen and (min-width: 1024px)",
+      "only screen and (min-width: 890px)",
+      "only screen and (min-width: 1280px)",
+      "only screen and (max-width: 500px)",
+      "(min-width: 768px)",
+      "only screen and (max-width: 896px) and (max-height: 425px) and (orientation: landscape)",
+      "only screen and (max-width: 530px)"
+    ],
+    "keyframes": [
+      {
+        "name": "onetrust-fade-in",
+        "cssText": "@keyframes onetrust-fade-in { \n  0% { opacity: 0; }\n  100% { opacity: 1; }\n}"
+      },
+      {
+        "name": "slide-down-custom",
+        "cssText": "@keyframes slide-down-custom { \n  0% { }\n  100% { bottom: 0px; }\n}"
+      },
+      {
+        "name": "slide-down-custom",
+        "cssText": "@-webkit-keyframes slide-down-custom { \n  0% { }\n  100% { bottom: 0px; }\n}"
+      }
+    ],
+    "cssVarsBySelector": {
+      "#onetrust-pc-sdk.otPcCenter": {
+        "--ot-footer-space": "160px"
+      }
+    },
+    "computedVars": {
+      "html": {
+        "className": "encore-dark-theme encore-layout-themes no-focus-outline spotify__os--is-windows spotify__container--is-web",
+        "varCount": 0,
+        "vars": {}
+      },
+      "body": {
+        "className": "",
+        "varCount": 0,
+        "vars": {}
+      },
+      "#main": {
+        "className": "",
+        "varCount": 0,
+        "vars": {}
+      },
+      ".encore-dark-theme": {
+        "className": "encore-dark-theme encore-layout-themes no-focus-outline spotify__os--is-windows spotify__container--is-web",
+        "varCount": 0,
+        "vars": {}
+      }
+    },
+    "transitionRules": [
+      {
+        "selector": ".go1141946668",
+        "transition": "top 300ms, right 300ms, bottom 300ms, left 300ms, max-width 300ms",
+        "animation": ""
+      },
+      {
+        "selector": ".go1141946668 .notistack-CollapseWrapper",
+        "transition": "padding 300ms",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk.ot-fade-in, .onetrust-pc-dark-filter.ot-fade-in, #onetrust-banner-sdk.ot-fade-in, .ot-confirm-dialog-overlay.ot-fade-in",
+        "transition": "",
+        "animation": ""
+      },
+      {
+        "selector": "#ot-sdk-btn.ot-sdk-show-settings, #ot-sdk-btn.optanon-show-settings",
+        "transition": "0.1s",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-banner-sdk .ot-arrow-container, #onetrust-banner-sdk .banner-option-details",
+        "transition": "300ms ease-in",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-switch-nob",
+        "transition": "0.2s ease-in",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-switch-nob::before",
+        "transition": "0.4s",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-arw-cntr .ot-arw",
+        "transition": "150ms ease-in",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-arw-cntr svg",
+        "transition": "300ms ease-in",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-arw",
+        "transition": "300ms ease-in",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk #filter-btn-handler",
+        "transition": "0.1s",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk #ot-fltr-modal",
+        "transition": "0.2s",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-cat-item > button[aria-expanded=\"false\"] ~ .ot-acc-txt, #onetrust-pc-sdk .ot-acc-cntr > button[aria-expanded=\"false\"] ~ .ot-acc-t",
+        "transition": "0.25s ease-out",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-cat-item > button[aria-expanded=\"true\"] ~ .ot-acc-txt, #onetrust-pc-sdk .ot-acc-cntr > button[aria-expanded=\"true\"] ~ .ot-acc-txt",
+        "transition": "0.1s ease-in",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-vnd-item > button[aria-expanded=\"false\"] ~ .ot-acc-txt",
+        "transition": "0.25s ease-out",
+        "animation": ""
+      },
+      {
+        "selector": "#onetrust-pc-sdk .ot-vnd-item > button[aria-expanded=\"true\"] ~ .ot-acc-txt",
+        "transition": "0.1s ease-in",
+        "animation": ""
+      }
+    ],
+    "focusRules": [
+      "#onetrust-banner-sdk:focus { outline: rgb(0, 0, 0) solid 2px; outline-offset: -2px; }",
+      "#onetrust-banner-sdk a:focus { outline: rgb(0, 0, 0) solid 2px; }",
+      "#onetrust-banner-sdk .banner-option-input:focus + label { outline: rgb(0, 0, 0) auto 1px; }",
+      ".category-vendors-list-handler + a:focus, .category-vendors-list-handler + a:focus-visible { outline: rgb(0, 0, 0) solid 2px; }",
+      "#onetrust-banner-sdk .ot-sdk-button:hover, #onetrust-banner-sdk :not(.ot-leg-btn-container):not(.ot-confirm-dialog-buttons) > button:not(.ot-link-btn):hover, #onetrust-banner-sdk :not(.ot-leg-btn-container):not(.ot-confirm-dialog-buttons) > button:not(.ot-link-btn):focus, #onetrust-pc-sdk .ot-sdk-button:hover, #onetrust-pc-sdk :not(.ot-leg-btn-cont",
+      "#onetrust-banner-sdk .ot-sdk-button:focus, #onetrust-banner-sdk :not(.ot-leg-btn-container) > button:focus, #onetrust-pc-sdk .ot-sdk-button:focus, #onetrust-pc-sdk :not(.ot-leg-btn-container) > button:focus, #ot-sdk-cookie-policy .ot-sdk-button:focus, #ot-sdk-cookie-policy :not(.ot-leg-btn-container) > button:focus { outline: rgb(0, 0, 0) solid 2px",
+      "#onetrust-banner-sdk .ot-sdk-button.ot-sdk-button-primary:hover, #onetrust-banner-sdk button.ot-sdk-button-primary:hover, #onetrust-banner-sdk input[type=\"submit\"].ot-sdk-button-primary:hover, #onetrust-banner-sdk input[type=\"reset\"].ot-sdk-button-primary:hover, #onetrust-banner-sdk input[type=\"button\"].ot-sdk-button-primary:hover, #onetrust-banner",
+      "#onetrust-banner-sdk input[type=\"text\"]:focus, #onetrust-pc-sdk input[type=\"text\"]:focus, #ot-sdk-cookie-policy input[type=\"text\"]:focus { border: 1px solid rgb(0, 0, 0); outline: 0px; }",
+      "#onetrust-consent-sdk #onetrust-banner-sdk :focus, #onetrust-consent-sdk #onetrust-banner-sdk:focus { outline-color: rgb(0, 0, 0); outline-width: 1px; }",
+      "#onetrust-pc-sdk input[type=\"checkbox\"]:focus + .ot-acc-hdr { outline: rgb(0, 0, 0) solid 1px; }",
+      "#onetrust-pc-sdk .ot-tgl input:focus + .ot-switch { outline: rgb(0, 0, 0) solid 1px; }",
+      "#onetrust-pc-sdk .ot-chkbox input:focus + label::before { outline-width: 2px; outline-style: auto; }",
+      "#onetrust-pc-sdk input[type=\"checkbox\"]:focus + .ot-acc-hdr { outline: rgb(0, 0, 0) solid 1px; }",
+      "#onetrust-pc-sdk .ot-chkbox input[type=\"checkbox\"]:focus + label::before { outline-width: 2px; outline-style: auto; }",
+      "#onetrust-pc-sdk .ot-cat-item > button:focus, #onetrust-pc-sdk .ot-acc-cntr > button:focus, #onetrust-pc-sdk li > button:focus { outline: rgb(0, 0, 0) solid 2px; }",
+      "#onetrust-pc-sdk .ot-host-item > button:focus, #onetrust-pc-sdk .ot-ven-item > button:focus { outline: 0px; border: 2px solid rgb(0, 0, 0); }",
+      "#onetrust-pc-sdk #clear-filters-handler:focus { outline: rgb(0, 0, 0) solid 1px; }",
+      "#onetrust-pc-sdk .ot-vnd-item > button:focus { outline: rgb(0, 0, 0) solid 2px; }",
+      "#onetrust-consent-sdk #onetrust-pc-sdk .ot-tgl input:focus + .ot-switch, .ot-switch .ot-switch-nob, .ot-switch .ot-switch-nob::before, #onetrust-pc-sdk .ot-checkbox input[type=\"checkbox\"]:focus + label::before, #onetrust-pc-sdk .ot-chkbox input[type=\"checkbox\"]:focus + label::before { outline-color: rgb(0, 0, 0); outline-width: 1px; outline-offset:",
+      "#onetrust-pc-sdk .ot-host-item > button:focus, #onetrust-pc-sdk .ot-ven-item > button:focus { border: 1px solid rgb(0, 0, 0); }",
+      "#onetrust-consent-sdk #onetrust-pc-sdk :focus, #onetrust-consent-sdk #onetrust-pc-sdk .ot-vlst-cntr > a:focus { outline: rgb(0, 0, 0) solid 1px; outline-offset: 1px; }"
+    ],
+    "hoverRules": [
+      "#onetrust-banner-sdk .onetrust-vendors-list-handler:hover { color: rgb(31, 150, 219); }",
+      "#onetrust-banner-sdk .powered-by-logo:hover, #onetrust-banner-sdk .ot-pc-footer-logo a:hover, #onetrust-pc-sdk .powered-by-logo:hover, #onetrust-pc-sdk .ot-pc-footer-logo a:hover, #ot-sync-ntfy .powered-by-logo:hover, #ot-sync-ntfy .ot-pc-footer-logo a:hover { color: rgb(86, 86, 86); }",
+      "#onetrust-banner-sdk button.ot-link-btn:hover, #onetrust-pc-sdk button.ot-link-btn:hover, #ot-sync-ntfy button.ot-link-btn:hover { text-decoration: underline; opacity: 1; }",
+      "#ot-sdk-btn.ot-sdk-show-settings:hover, #ot-sdk-btn.optanon-show-settings:hover { color: rgb(255, 255, 255); background-color: rgb(44, 100, 21); }",
+      "#onetrust-banner-sdk a:hover, #onetrust-pc-sdk a:hover, #ot-sdk-cookie-policy a:hover { color: rgb(86, 86, 86); text-decoration: none; }",
+      "#onetrust-banner-sdk .ot-sdk-button:hover, #onetrust-banner-sdk :not(.ot-leg-btn-container):not(.ot-confirm-dialog-buttons) > button:not(.ot-link-btn):hover, #onetrust-banner-sdk :not(.ot-leg-btn-container):not(.ot-confirm-dialog-buttons) > button:not(.ot-link-btn):focus, #onetrust-pc-sdk .ot-sdk-button:hover, #onetrust-pc-sdk :not(.ot-leg-btn-cont",
+      "#onetrust-banner-sdk .ot-sdk-button.ot-sdk-button-primary:hover, #onetrust-banner-sdk button.ot-sdk-button-primary:hover, #onetrust-banner-sdk input[type=\"submit\"].ot-sdk-button-primary:hover, #onetrust-banner-sdk input[type=\"reset\"].ot-sdk-button-primary:hover, #onetrust-banner-sdk input[type=\"button\"].ot-sdk-button-primary:hover, #onetrust-banner",
+      "#onetrust-pc-sdk a:hover { color: rgb(56, 96, 190); }",
+      "#onetrust-pc-sdk .category-vendors-list-handler:hover, #onetrust-pc-sdk .category-vendors-list-handler + a:hover, #onetrust-pc-sdk .category-host-list-handler:hover { text-decoration-line: underline; }",
+      "#onetrust-pc-sdk .back-btn-handler:hover { opacity: 0.6; }",
+      "#onetrust-pc-sdk #filter-btn-handler:hover { background-color: rgb(56, 96, 190); }",
+      "#onetrust-pc-sdk .ot-ven-link:hover, #onetrust-pc-sdk .ot-ven-legclaim-link:hover { text-decoration: underline; }",
+      "#onetrust-pc-sdk #clear-filters-handler:hover { color: rgb(34, 133, 247); }",
+      "#onetrust-consent-sdk #onetrust-pc-sdk .category-vendors-list-handler:hover { text-decoration: underline; }",
+      ".ot-sdk-cookie-policy a, .ot-sdk-cookie-policy a:hover { background: rgb(255, 255, 255); }",
+      "#ot-sdk-cookie-policy-v2.ot-sdk-cookie-policy a, #ot-sdk-cookie-policy-v2.ot-sdk-cookie-policy a:hover { background: rgb(255, 255, 255); }"
+    ],
+    "disabledRules": [
+      "#onetrust-pc-sdk [type=\"checkbox\"]:disabled + label::before, #onetrust-pc-sdk [type=\"checkbox\"]:disabled + label::after, #onetrust-pc-sdk [type=\"checkbox\"]:disabled + label, #onetrust-pc-sdk [type=\"checkbox\"][aria-disabled=\"true\"] + label::before, #onetrust-pc-sdk [type=\"checkbox\"][aria-disabled=\"true\"] + label::after, #onetrust-pc-sdk [type=\"check",
+      "#onetrust-pc-sdk input[aria-disabled=\"true\"], #onetrust-banner-sdk input[aria-disabled=\"true\"] { pointer-events: none; opacity: 0.6; }",
+      "#onetrust-pc-sdk input[aria-disabled=\"true\"] + label, #onetrust-banner-sdk input[aria-disabled=\"true\"] + label { pointer-events: none; opacity: 0.6; cursor: not-allowed; }"
+    ],
+    "skeletonRules": []
+  },
+  "shellGeometry": {
+    "tag": "div",
+    "testId": "root",
+    "className": "Root global-nav centered-layout",
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900
+    },
+    "styles": {
+      "display": "block",
+      "position": "relative"
+    },
+    "children": [
+      {
+        "tag": "div",
+        "className": "PbMBx95owTmQYYdfnp3j",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "styles": {
+          "display": "grid",
+          "position": "relative",
+          "gridTemplateAreas": "\"top-banner top-banner top-banner\" \"global-nav global-nav global-nav\" \"left-sidebar main-view right-sidebar\" \"now-playing-bar now-playing-bar now-playing-bar\"",
+          "gridTemplateColumns": "331px 1045px 32px",
+          "gridTemplateRows": "0px 40px 754px 66px",
+          "gap": "8px",
+          "padding": "8px",
+          "bg": "rgb(0, 0, 0)"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "className": "rr3AwF0UoO45NOY__aIz",
+            "rect": {
+              "x": 8,
+              "y": 8,
+              "w": 1424,
+              "h": 0
+            },
+            "styles": {
+              "display": "block",
+              "gridArea": "top-banner"
+            }
+          },
+          {
+            "tag": "div",
+            "id": "global-nav-bar",
+            "testId": "global-nav-bar",
+            "className": "EmXZMILXH0bP7U461Va6 _DcYszEgDV5s7JPGo0gQ NwW7HCOazJ4_FZbHInHd FyyrQRrOaAFNukXPE6sg",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 1440,
+              "h": 64
+            },
+            "styles": {
+              "display": "flex",
+              "position": "relative",
+              "gridArea": "top-banner / 1 / global-nav / -1",
+              "flexDirection": "row",
+              "padding": "8px",
+              "margin": "-8px",
+              "bg": "rgb(0, 0, 0)"
+            },
+            "children": [
+              {
+                "tag": "a",
+                "encoreId": "skipLink",
+                "className": "e-101111-skip-link encore-inverted-set",
+                "rect": {
+                  "x": -1,
+                  "y": -1,
+                  "w": 1,
+                  "h": 1
+                },
+                "styles": {
+                  "display": "block",
+                  "position": "absolute",
+                  "margin": "-1px",
+                  "bg": "rgb(255, 255, 255)",
+                  "zIndex": "9999"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "className": "e-101111-skip-link__text e-101111-focus-border-bottom",
+                    "rect": {
+                      "x": -1,
+                      "y": -1,
+                      "w": 1,
+                      "h": 376
+                    },
+                    "styles": {
+                      "display": "block",
+                      "position": "relative"
+                    }
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "className": "JY1SfrZ5HSbcPdHjWdF3",
+                "rect": {
+                  "x": 8,
+                  "y": -4,
+                  "w": 72,
+                  "h": 72
+                },
+                "styles": {
+                  "display": "flex",
+                  "flexDirection": "row",
+                  "gap": "8px",
+                  "zIndex": "1"
+                },
+                "children": [
+                  {
+                    "tag": "a",
+                    "className": "q0FidAZWryX6_3wcKwT4",
+                    "rect": {
+                      "x": 28,
+                      "y": 16,
+                      "w": 32,
+                      "h": 32
+                    },
+                    "styles": {
+                      "display": "flex",
+                      "flexDirection": "row",
+                      "margin": "20px"
+                    },
+                    "children": [
+                      {
+                        "tag": "svg",
+                        "encoreId": "logoSpotify",
+                        "role": "img",
+                        "ariaLabel": "Spotify",
+                        "rect": {
+                          "x": 28,
+                          "y": 16,
+                          "w": 32,
+                          "h": 32
+                        },
+                        "styles": {
+                          "display": "block"
+                        },
+                        "childCount": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "className": "gfH6yDykeeiL1y60Qzof",
+                "rect": {
+                  "x": 80,
+                  "y": 8,
+                  "w": 772,
+                  "h": 48
+                },
+                "styles": {
+                  "display": "flex",
+                  "flexDirection": "row",
+                  "gap": "0px"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "className": "q6Ktr6tnG7LD6lULs88i",
+                    "rect": {
+                      "x": 80,
+                      "y": 8,
+                      "w": 546,
+                      "h": 48
+                    },
+                    "styles": {
+                      "display": "flex",
+                      "flexDirection": "row"
+                    },
+                    "children": [
+                      {
+                        "tag": "button",
+                        "testId": "home-button",
+                        "encoreId": "buttonTertiary",
+                        "ariaLabel": "Home",
+                        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+                        "rect": {
+                          "x": 88,
+                          "y": 8,
+                          "w": 48,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "relative",
+                          "flexDirection": "row",
+                          "padding": "12px",
+                          "margin": "0px 0px 0px 8px",
+                          "bg": "rgb(31, 31, 31)",
+                          "radius": "50%"
+                        },
+                        "childCount": 1
+                      },
+                      {
+                        "tag": "div",
+                        "className": "wk0RNS94VA7q0Pp4Y55Z",
+                        "rect": {
+                          "x": 136,
+                          "y": 8,
+                          "w": 490,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "block",
+                          "position": "relative",
+                          "padding": "0px 8px"
+                        },
+                        "childCount": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "className": "B3yjcrtTwSgRgDPyWg4J",
+                "rect": {
+                  "x": 852,
+                  "y": 4,
+                  "w": 580,
+                  "h": 57
+                },
+                "styles": {
+                  "display": "flex",
+                  "flexDirection": "row",
+                  "gap": "16px"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "className": "mBcu8GWQoyTgCNNnyp4j RFcxTfF4uv17cuvbVrOl",
+                    "rect": {
+                      "x": 852,
+                      "y": 4,
+                      "w": 580,
+                      "h": 57
+                    },
+                    "styles": {
+                      "display": "flex",
+                      "flexDirection": "row",
+                      "gap": "8px"
+                    },
+                    "children": [
+                      {
+                        "tag": "button",
+                        "encoreId": "buttonTertiary",
+                        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-medium-bold e-10",
+                        "rect": {
+                          "x": 852,
+                          "y": 8,
+                          "w": 67,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "relative",
+                          "flexDirection": "row",
+                          "gap": "8px",
+                          "padding": "8px 0px",
+                          "radius": "9999px"
+                        }
+                      },
+                      {
+                        "tag": "button",
+                        "encoreId": "buttonTertiary",
+                        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-medium-bold e-10",
+                        "rect": {
+                          "x": 927,
+                          "y": 8,
+                          "w": 61,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "relative",
+                          "flexDirection": "row",
+                          "gap": "8px",
+                          "padding": "8px 0px",
+                          "radius": "9999px"
+                        }
+                      },
+                      {
+                        "tag": "button",
+                        "encoreId": "buttonTertiary",
+                        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-medium-bold e-10",
+                        "rect": {
+                          "x": 996,
+                          "y": 8,
+                          "w": 77,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "relative",
+                          "flexDirection": "row",
+                          "gap": "8px",
+                          "padding": "8px 0px",
+                          "radius": "9999px"
+                        }
+                      },
+                      {
+                        "tag": "div",
+                        "className": "gROMaEzyLAvsOzVEwzSY",
+                        "rect": {
+                          "x": 1097,
+                          "y": 20,
+                          "w": 1,
+                          "h": 25
+                        },
+                        "styles": {
+                          "display": "block",
+                          "margin": "16px",
+                          "bg": "rgb(255, 255, 255)"
+                        }
+                      },
+                      {
+                        "tag": "a",
+                        "encoreId": "buttonTertiary",
+                        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-small-bold e-101",
+                        "rect": {
+                          "x": 1122,
+                          "y": 16,
+                          "w": 121,
+                          "h": 32
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "relative",
+                          "flexDirection": "row",
+                          "padding": "4px 16px 4px 36px",
+                          "radius": "9999px"
+                        },
+                        "childCount": 2
+                      },
+                      {
+                        "tag": "div",
+                        "className": "KGnlEk0srlm15fl9jPKb",
+                        "rect": {
+                          "x": 1251,
+                          "y": 8,
+                          "w": 181,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "block"
+                        },
+                        "childCount": 2
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "Desktop_LeftSidebar_Id",
+            "className": "nWqHVdNL4CdxyvxYNFI8",
+            "rect": {
+              "x": 8,
+              "y": 64,
+              "w": 331,
+              "h": 754
+            },
+            "styles": {
+              "display": "flex",
+              "position": "relative",
+              "gridArea": "left-sidebar",
+              "flexDirection": "column",
+              "bg": "rgb(0, 0, 0)",
+              "radius": "8px",
+              "zIndex": "4"
+            },
+            "children": [
+              {
+                "tag": "nav",
+                "ariaLabel": "Main",
+                "className": "BRNnyWqRD_oqVmH2UTfX",
+                "rect": {
+                  "x": 8,
+                  "y": 64,
+                  "w": 331,
+                  "h": 754
+                },
+                "styles": {
+                  "display": "flex",
+                  "flexDirection": "column",
+                  "gap": "8px"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "className": "yAneh8mS1FolwrgwEr9D U8pWs66XaNepy9_eLqLk",
+                    "rect": {
+                      "x": 8,
+                      "y": 64,
+                      "w": 331,
+                      "h": 754
+                    },
+                    "styles": {
+                      "display": "flex",
+                      "position": "relative",
+                      "flexDirection": "column",
+                      "bg": "rgb(18, 18, 18)",
+                      "radius": "8px"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "className": "z6ZLhF0EmhEF2bN197k5 YourLibraryX",
+                        "rect": {
+                          "x": 8,
+                          "y": 64,
+                          "w": 331,
+                          "h": 554
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "flexDirection": "column",
+                          "bg": "rgb(18, 18, 18)"
+                        },
+                        "childCount": 2
+                      },
+                      {
+                        "tag": "div",
+                        "testId": "left-sidebar-footer",
+                        "className": "RHOh69QjN5IlX80Wm2yx",
+                        "rect": {
+                          "x": 8,
+                          "y": 618,
+                          "w": 331,
+                          "h": 200
+                        },
+                        "styles": {
+                          "display": "block"
+                        },
+                        "childCount": 2
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tag": "div",
+                "testId": "LayoutResizer__resize-bar",
+                "className": "LayoutResizer__resize-bar LayoutResizer__inline-end",
+                "rect": {
+                  "x": 339,
+                  "y": 64,
+                  "w": 8,
+                  "h": 754
+                },
+                "styles": {
+                  "display": "flex",
+                  "position": "absolute",
+                  "flexDirection": "row"
+                },
+                "children": [
+                  {
+                    "tag": "label",
+                    "className": "hidden-visually",
+                    "rect": {
+                      "x": 343,
+                      "y": 441,
+                      "w": 1,
+                      "h": 1
+                    },
+                    "styles": {
+                      "display": "block",
+                      "position": "absolute",
+                      "margin": "-1px"
+                    },
+                    "children": [
+                      {
+                        "tag": "input",
+                        "className": "LayoutResizer__input",
+                        "rect": {
+                          "x": 345,
+                          "y": 509,
+                          "w": 129,
+                          "h": 16
+                        },
+                        "styles": {
+                          "display": "inline-block",
+                          "margin": "2px",
+                          "bg": "rgb(59, 59, 59)"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "className": "G0r21Xb5HbCgpzJwqiev",
+            "rect": {
+              "x": 0,
+              "y": 818,
+              "w": 1440,
+              "h": 82
+            },
+            "styles": {
+              "display": "block",
+              "gridArea": "now-playing-bar",
+              "padding": "8px",
+              "margin": "-8px",
+              "bg": "rgb(0, 0, 0)",
+              "zIndex": "6"
+            },
+            "children": [
+              {
+                "tag": "aside",
+                "testId": "now-playing-bar",
+                "ariaLabel": "Now playing bar",
+                "className": "TDRmHQO0LVotUz4Mzi2d GkZspcHt_sFR7ykry84w",
+                "rect": {
+                  "x": 8,
+                  "y": 826,
+                  "w": 1424,
+                  "h": 66
+                },
+                "styles": {
+                  "display": "flex",
+                  "flexDirection": "column"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "testId": "signup-bar",
+                    "className": "zrCkr7Ug6ca1d1eQSsQt",
+                    "rect": {
+                      "x": 8,
+                      "y": 826,
+                      "w": 1424,
+                      "h": 66
+                    },
+                    "styles": {
+                      "display": "flex",
+                      "position": "relative",
+                      "flexDirection": "row",
+                      "gap": "24px",
+                      "padding": "11px 24px 7px 15px",
+                      "radius": "8px",
+                      "zIndex": "1"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "className": "tU1lR5z3TDPfdMTqDIiq",
+                        "rect": {
+                          "x": 23,
+                          "y": 838,
+                          "w": 634,
+                          "h": 42
+                        },
+                        "styles": {
+                          "display": "block",
+                          "margin": "0px 0px 4px"
+                        },
+                        "childCount": 2
+                      },
+                      {
+                        "tag": "button",
+                        "encoreId": "buttonPrimary",
+                        "className": "encore-text-body-medium-bold e-101111-legacy-button-primary e-101111-legacy-button",
+                        "rect": {
+                          "x": 1255,
+                          "y": 837,
+                          "w": 153,
+                          "h": 48
+                        },
+                        "styles": {
+                          "display": "block",
+                          "position": "relative",
+                          "radius": "9999px"
+                        },
+                        "childCount": 1
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "className": "zLTrg3jm_nxRmUloSZEs",
+                    "rect": {
+                      "x": 8,
+                      "y": 892,
+                      "w": 1424,
+                      "h": 0
+                    },
+                    "styles": {
+                      "display": "block"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "className": "dhrE1Mg11rVzWEJ5Xy84",
+                        "rect": {
+                          "x": 8,
+                          "y": 892,
+                          "w": 1424,
+                          "h": 72
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "flexDirection": "row"
+                        },
+                        "childCount": 3
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "id": "main-view",
+            "className": "BPRPH_jrStQIw2m2qfDl",
+            "rect": {
+              "x": 347,
+              "y": 64,
+              "w": 1045,
+              "h": 754
+            },
+            "styles": {
+              "display": "flex",
+              "position": "relative",
+              "gridArea": "main-view",
+              "flexDirection": "column",
+              "bg": "rgb(18, 18, 18)",
+              "radius": "8px"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "className": "main-view-container",
+                "rect": {
+                  "x": 347,
+                  "y": 64,
+                  "w": 1045,
+                  "h": 754
+                },
+                "styles": {
+                  "display": "block",
+                  "position": "relative"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "className": "before-scroll-node",
+                    "rect": {
+                      "x": 347,
+                      "y": 64,
+                      "w": 1045,
+                      "h": 0
+                    },
+                    "styles": {
+                      "display": "block"
+                    }
+                  },
+                  {
+                    "tag": "div",
+                    "className": "main-view-container__scroll-node A7zNIB2sDpjiE8bNH0K5",
+                    "rect": {
+                      "x": 347,
+                      "y": 64,
+                      "w": 1045,
+                      "h": 754
+                    },
+                    "styles": {
+                      "display": "flex",
+                      "position": "relative",
+                      "flexDirection": "row"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "rect": {
+                          "x": 347,
+                          "y": 64,
+                          "w": 1045,
+                          "h": 754
+                        },
+                        "styles": {
+                          "display": "block",
+                          "position": "relative",
+                          "zIndex": "0"
+                        },
+                        "childCount": 1
+                      },
+                      {
+                        "tag": "div",
+                        "className": "os-scrollbar os-scrollbar-horizontal os-theme-spotify os-scrollbar-auto-hide os-scrollbar-auto-hide-hidden os-scrollbar-",
+                        "rect": {
+                          "x": 347,
+                          "y": 810,
+                          "w": 1045,
+                          "h": 8
+                        },
+                        "styles": {
+                          "display": "block",
+                          "position": "absolute"
+                        },
+                        "childCount": 1
+                      },
+                      {
+                        "tag": "div",
+                        "className": "os-scrollbar os-scrollbar-vertical os-theme-spotify os-scrollbar-auto-hide os-scrollbar-auto-hide-hidden os-scrollbar-ha",
+                        "rect": {
+                          "x": 1384,
+                          "y": 68,
+                          "w": 8,
+                          "h": 746
+                        },
+                        "styles": {
+                          "display": "block",
+                          "position": "absolute",
+                          "zIndex": "2"
+                        },
+                        "childCount": 1
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "div",
+                    "className": "after-scroll-node",
+                    "rect": {
+                      "x": 347,
+                      "y": 818,
+                      "w": 1045,
+                      "h": 0
+                    },
+                    "styles": {
+                      "display": "block"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "className": "dMf_PkfPVTEuSmc11MZp",
+            "rect": {
+              "x": 1400,
+              "y": 64,
+              "w": 32,
+              "h": 754
+            },
+            "styles": {
+              "display": "flex",
+              "position": "relative",
+              "gridArea": "right-sidebar",
+              "flexDirection": "row",
+              "zIndex": "4"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "className": "JUXAfp2JDMkv1PxyCCkK qoHJpiLKBxdnA85Ezk8q xZM6nJwKA0GZJZ87Y23h",
+                "rect": {
+                  "x": 1400,
+                  "y": 64,
+                  "w": 40,
+                  "h": 754
+                },
+                "styles": {
+                  "display": "flex",
+                  "position": "relative",
+                  "flexDirection": "column",
+                  "margin": "0px -8px 0px 0px",
+                  "bg": "rgb(18, 18, 18)",
+                  "radius": "8px"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "className": "wijdPZdlH8uUjO8AZ3w3",
+                    "rect": {
+                      "x": 1400,
+                      "y": 64,
+                      "w": 52,
+                      "h": 754
+                    },
+                    "styles": {
+                      "display": "block",
+                      "position": "absolute",
+                      "radius": "8px"
+                    },
+                    "children": [
+                      {
+                        "tag": "div",
+                        "className": "Kx94YQtiJNrpz28E0OS4 fLOjuMB2sHh2HkGuyMdG",
+                        "rect": {
+                          "x": 1384,
+                          "y": 64,
+                          "w": 24,
+                          "h": 754
+                        },
+                        "styles": {
+                          "display": "grid",
+                          "position": "absolute",
+                          "gridTemplateAreas": "\"top-l bar top-r\" \". bar .\" \"bottom-l bar bottom-r\"",
+                          "gridTemplateColumns": "8px 8px 8px",
+                          "gridTemplateRows": "8px 738px 8px"
+                        },
+                        "childCount": 5
+                      },
+                      {
+                        "tag": "div",
+                        "className": "zWzxvh50CPFKsFBEe6uX",
+                        "rect": {
+                          "x": 1400,
+                          "y": 64,
+                          "w": 52,
+                          "h": 754
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "absolute",
+                          "flexDirection": "column"
+                        },
+                        "childCount": 1
+                      },
+                      {
+                        "tag": "div",
+                        "className": "L7axY6UmnjtUGsVK5bn0",
+                        "rect": {
+                          "x": 1400,
+                          "y": 64,
+                          "w": 52,
+                          "h": 754
+                        },
+                        "styles": {
+                          "display": "flex",
+                          "position": "absolute",
+                          "flexDirection": "row",
+                          "bg": "rgb(18, 18, 18)",
+                          "radius": "8px",
+                          "zIndex": "6"
+                        },
+                        "childCount": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "className": "d4YjdCUuq2sWZzXX_4i4 HMM_2tq2fFZazOlJBsva",
+            "rect": {
+              "x": 0,
+              "y": 8,
+              "w": 1440,
+              "h": 810
+            },
+            "styles": {
+              "display": "grid",
+              "position": "relative",
+              "gridArea": "global-nav / left-sidebar / main-view / right-sidebar",
+              "margin": "-8px -8px 0px",
+              "zIndex": "5"
+            }
+          },
+          {
+            "tag": "div",
+            "className": "d4YjdCUuq2sWZzXX_4i4 HMM_2tq2fFZazOlJBsva",
+            "rect": {
+              "x": 0,
+              "y": 8,
+              "w": 1440,
+              "h": 810
+            },
+            "styles": {
+              "display": "grid",
+              "position": "relative",
+              "gridArea": "global-nav / left-sidebar / main-view / right-sidebar",
+              "margin": "-8px -8px 0px",
+              "zIndex": "5"
+            }
+          },
+          {
+            "tag": "div",
+            "className": "d4YjdCUuq2sWZzXX_4i4",
+            "rect": {
+              "x": 8,
+              "y": 64,
+              "w": 1384,
+              "h": 754
+            },
+            "styles": {
+              "display": "grid",
+              "position": "relative",
+              "gridTemplateColumns": "1384px",
+              "gridTemplateRows": "754px",
+              "gridArea": "main-view / left-sidebar / main-view / main-view",
+              "zIndex": "5"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "className": "VTO__modal-slot",
+                "rect": {
+                  "x": 8,
+                  "y": 64,
+                  "w": 1384,
+                  "h": 754
+                },
+                "styles": {
+                  "display": "block"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "div",
+            "className": "d4YjdCUuq2sWZzXX_4i4",
+            "rect": {
+              "x": 8,
+              "y": 16,
+              "w": 1424,
+              "h": 876
+            },
+            "styles": {
+              "display": "grid",
+              "position": "relative",
+              "gridTemplateColumns": "1424px",
+              "gridTemplateRows": "876px",
+              "gridArea": "global-nav / left-sidebar / now-playing-bar / right-sidebar",
+              "zIndex": "7"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "id": "floating-ui-popover-layer",
+                "rect": {
+                  "x": 8,
+                  "y": 16,
+                  "w": 1424,
+                  "h": 876
+                },
+                "styles": {
+                  "display": "block",
+                  "zIndex": "1"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "rect": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        },
+        "styles": {
+          "display": "block"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "rect": {
+              "x": 0,
+              "y": 900,
+              "w": 1440,
+              "h": 0
+            },
+            "styles": {
+              "display": "block"
+            },
+            "children": [
+              {
+                "tag": "div",
+                "testId": "language-selection-modal",
+                "role": "presentation",
+                "className": "IXql28Srf30CD3k3P61O",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "styles": {
+                  "display": "none",
+                  "position": "fixed",
+                  "bg": "rgba(0, 0, 0, 0.7)",
+                  "zIndex": "4"
+                },
+                "children": [
+                  {
+                    "tag": "div",
+                    "role": "dialog",
+                    "className": "JknEZNP7Eg_Ktvr4oTIk",
+                    "rect": {
+                      "x": 0,
+                      "y": 0,
+                      "w": 0,
+                      "h": 0
+                    },
+                    "styles": {
+                      "display": "none",
+                      "margin": "32px",
+                      "bg": "rgb(40, 40, 40)",
+                      "radius": "8px"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tag": "div",
+        "rect": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 0
+        },
+        "styles": {
+          "display": "block"
+        },
+        "children": [
+          {
+            "tag": "div",
+            "role": "presentation",
+            "className": "DvYzyAFLFA_bJORxwEQS",
+            "rect": {
+              "x": 0,
+              "y": 0,
+              "w": 0,
+              "h": 0
+            },
+            "styles": {
+              "display": "none",
+              "position": "fixed",
+              "bg": "rgba(0, 0, 0, 0.7)",
+              "zIndex": "4"
+            },
+            "children": [
+              {
+                "tag": "section",
+                "role": "dialog",
+                "className": "F2GKIwQ9UJaPtvNAUPFZ",
+                "rect": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0,
+                  "h": 0
+                },
+                "styles": {
+                  "display": "block",
+                  "position": "relative",
+                  "padding": "24px",
+                  "bg": "rgb(18, 18, 18)"
+                },
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "homeComponents": {
+    "globalNav": {
+      "tag": "div",
+      "testId": "global-nav-bar",
+      "encoreId": null,
+      "role": null,
+      "ariaLabel": null,
+      "text": "Skip to main contentSpotifyWhat do you want to play?CtrlShif",
+      "className": "EmXZMILXH0bP7U461Va6 _DcYszEgDV5s7JPGo0gQ NwW7HCOazJ4_FZbHInHd FyyrQRrOaAFNukXPE6sg",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 64
+      },
+      "bg": "rgb(0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "8px",
+      "margin": "-8px",
+      "gap": "normal",
+      "borderRadius": "0px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "opacity 0.3s ease-in",
+      "transform": "none",
+      "cursor": "auto"
+    },
+    "homeBtn": {
+      "tag": "button",
+      "testId": "home-button",
+      "encoreId": "buttonTertiary",
+      "role": null,
+      "ariaLabel": "Home",
+      "text": "",
+      "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+      "rect": {
+        "x": 88,
+        "y": 8,
+        "w": 48,
+        "h": 48
+      },
+      "bg": "rgb(31, 31, 31)",
+      "color": "rgb(255, 255, 255)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "12px",
+      "margin": "0px 0px 0px 8px",
+      "gap": "normal",
+      "borderRadius": "50%",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "transition": "background-color 0.2s ease-in-out, color 0.2s ease-in-out",
+      "transform": "none",
+      "cursor": "pointer"
+    },
+    "searchInput": {
+      "tag": "input",
+      "testId": "search-input",
+      "encoreId": "formInput",
+      "role": "combobox",
+      "ariaLabel": "What do you want to play?",
+      "text": "",
+      "className": "e-101111-form-input e-101111-form-control encore-text-body-medium RYFwfQTMR9mVodv10kWY Qzl14672ZSB_nqIKz_CR",
+      "rect": {
+        "x": 144,
+        "y": 8,
+        "w": 474,
+        "h": 48
+      },
+      "bg": "rgb(31, 31, 31)",
+      "color": "rgb(255, 255, 255)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "12px 96px 12px 48px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "500px",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "transition": "box-shadow 0.22s ease-in, background 0.22s ease-in, color 0.22s ease-in",
+      "transform": "none",
+      "cursor": "text"
+    },
+    "browseBtn": {
+      "tag": "button",
+      "testId": "browse-button",
+      "encoreId": "buttonTertiary",
+      "role": null,
+      "ariaLabel": "Browse",
+      "text": "",
+      "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+      "rect": {
+        "x": 578,
+        "y": 21,
+        "w": 24,
+        "h": 24
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "0px",
+      "margin": "0px",
+      "gap": "8px",
+      "borderRadius": "9999px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+      "transform": "none",
+      "cursor": "pointer"
+    },
+    "signupBtn": {
+      "tag": "button",
+      "testId": "signup-button",
+      "encoreId": "buttonTertiary",
+      "role": null,
+      "ariaLabel": null,
+      "text": "Sign up",
+      "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-small-bold e-101",
+      "rect": {
+        "x": 1251,
+        "y": 16,
+        "w": 72,
+        "h": 32
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "14px",
+      "fontWeight": "700",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "4px 16px 4px 8px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "9999px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+      "transform": "none",
+      "cursor": "pointer"
+    },
+    "loginBtn": {
+      "tag": "button",
+      "testId": "login-button",
+      "encoreId": "buttonPrimary",
+      "role": null,
+      "ariaLabel": null,
+      "text": "Log in",
+      "className": "encore-text-body-medium-bold e-101111-legacy-button-primary e-101111-legacy-button",
+      "rect": {
+        "x": 1324,
+        "y": 8,
+        "w": 108,
+        "h": 48
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "700",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "0px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "9999px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+      "transform": "none",
+      "cursor": "pointer"
+    },
+    "leftSidebar": {
+      "tag": "div",
+      "testId": null,
+      "encoreId": null,
+      "role": null,
+      "ariaLabel": null,
+      "text": "Your LibraryCreate your first playlistIt's easy, we'll help ",
+      "className": "nWqHVdNL4CdxyvxYNFI8",
+      "rect": {
+        "x": 8,
+        "y": 64,
+        "w": 331,
+        "h": 754
+      },
+      "bg": "rgb(0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "0px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "8px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "all",
+      "transform": "none",
+      "cursor": "auto"
+    },
+    "createPlaylistBtn": {
+      "tag": "button",
+      "testId": "home-button",
+      "encoreId": "buttonTertiary",
+      "role": null,
+      "ariaLabel": "Home",
+      "text": "",
+      "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+      "rect": {
+        "x": 88,
+        "y": 8,
+        "w": 48,
+        "h": 48
+      },
+      "bg": "rgb(31, 31, 31)",
+      "color": "rgb(255, 255, 255)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "12px",
+      "margin": "0px 0px 0px 8px",
+      "gap": "normal",
+      "borderRadius": "50%",
+      "border": "0px none rgb(255, 255, 255)",
+      "boxShadow": "none",
+      "transition": "background-color 0.2s ease-in-out, color 0.2s ease-in-out",
+      "transform": "none",
+      "cursor": "pointer"
+    },
+    "encoreButtons": [
+      {
+        "tag": "button",
+        "testId": "home-button",
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": "Home",
+        "text": "",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+        "rect": {
+          "x": 88,
+          "y": 8,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgb(31, 31, 31)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px 0px 0px 8px",
+        "gap": "normal",
+        "borderRadius": "50%",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "background-color 0.2s ease-in-out, color 0.2s ease-in-out",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "search-icon",
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": "Search",
+        "text": "",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+        "rect": {
+          "x": 144,
+          "y": 8,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.22s ease-in",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "clear-button",
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": "Clear search field",
+        "text": "",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px 12px",
+        "margin": "0px",
+        "gap": "8px",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "browse-button",
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": "Browse",
+        "text": "",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+        "rect": {
+          "x": 578,
+          "y": 21,
+          "w": 24,
+          "h": 24
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "8px",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": null,
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Premium",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-medium-bold e-10",
+        "rect": {
+          "x": 852,
+          "y": 8,
+          "w": 67,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "8px 0px",
+        "margin": "0px",
+        "gap": "8px",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": null,
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Support",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-medium-bold e-10",
+        "rect": {
+          "x": 927,
+          "y": 8,
+          "w": 61,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "8px 0px",
+        "margin": "0px",
+        "gap": "8px",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": null,
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Download",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-medium-bold e-10",
+        "rect": {
+          "x": 996,
+          "y": 8,
+          "w": 77,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "8px 0px",
+        "margin": "0px",
+        "gap": "8px",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "a",
+        "testId": null,
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Install App",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-small-bold e-101",
+        "rect": {
+          "x": 1122,
+          "y": 16,
+          "w": 121,
+          "h": 32
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "14px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "4px 16px 4px 36px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "signup-button",
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Sign up",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere encore-text-body-small-bold e-101",
+        "rect": {
+          "x": 1251,
+          "y": 16,
+          "w": 72,
+          "h": 32
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "14px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "4px 16px 4px 8px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "login-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Log in",
+        "className": "encore-text-body-medium-bold e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 1324,
+          "y": 8,
+          "w": 108,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": null,
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Create playlist",
+        "className": "encore-text-body-small-bold e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 36,
+          "y": 241,
+          "w": 126,
+          "h": 32
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "14px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "a",
+        "testId": null,
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Browse podcasts",
+        "className": "encore-text-body-small-bold e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 36,
+          "y": 399,
+          "w": 142,
+          "h": 32
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(158, 158, 255)",
+        "fontSize": "14px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(158, 158, 255)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "language-selection-button",
+        "encoreId": "buttonSecondary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "English",
+        "className": "encore-text-body-small-bold e-101111-legacy-button--small e-101111-button--leading e-101111-legacy-button-secondary--tex",
+        "rect": {
+          "x": 32,
+          "y": 754,
+          "w": 101,
+          "h": 32
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "14px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "4px 16px 4px 36px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "1px solid rgb(124, 124, 124)",
+        "boxShadow": "none",
+        "transition": "border-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": null,
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Sign up free",
+        "className": "encore-text-body-medium-bold e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 1255,
+          "y": 837,
+          "w": 153,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": null,
+        "encoreId": "buttonTertiary",
+        "role": null,
+        "ariaLabel": "Enable shuffle",
+        "text": "",
+        "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+        "rect": {
+          "x": 616,
+          "y": 900,
+          "w": 32,
+          "h": 32
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "8px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+        "cursor": "not-allowed"
+      }
+    ],
+    "cards": [
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "LuxuryCheema Y, Gur Sidhu",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 375,
+          "y": 124,
+          "w": 196,
+          "h": 251
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "FA FA FA (From \"O.M: Operation Mole\")Sai Abhyankkar, Thamizh",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 571,
+          "y": 124,
+          "w": 196,
+          "h": 295
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "Ji Ji Re Ji - From \"Eetha\"Ajay-Atul, Ajay Gogavale, Shreya G",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 766,
+          "y": 124,
+          "w": 196,
+          "h": 273
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "Dilruba DilnasheenRito Riba, Siddhant Kaushal",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 962,
+          "y": 124,
+          "w": 196,
+          "h": 273
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "GuzarishSatinder Sartaaj",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 1157,
+          "y": 124,
+          "w": 196,
+          "h": 251
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "KALYANI (with Shreya Ghoshal) - RemixARJN, KDS, FIFTY4, Shre",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 1353,
+          "y": 124,
+          "w": 196,
+          "h": 295
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "Kya Baat HaiBintu Pabra, Manisha Sharma, Pranjal Dahiya",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 1548,
+          "y": 124,
+          "w": 196,
+          "h": 273
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "Burn This Shit Down (from GTAVI: The Album)ETravis Scott, Gr",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 1744,
+          "y": 124,
+          "w": 196,
+          "h": 295
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "OUT OF MY MINDKanye West, Ye",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 1939,
+          "y": 124,
+          "w": 196,
+          "h": 251
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "div",
+        "testId": null,
+        "encoreId": "card",
+        "role": "listitem",
+        "ariaLabel": null,
+        "text": "Aeroplane - From \"Think Indie\"Paal Dabba",
+        "className": "e-101111-legacy-box e-101111-legacy-box--naked e-101111-legacy-box--interactive e-101111-legacy-box--padding-custom e-10",
+        "rect": {
+          "x": 2135,
+          "y": 124,
+          "w": 196,
+          "h": 273
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "12px",
+        "margin": "0px",
+        "gap": "8px normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      }
+    ],
+    "cardImages": [
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 387,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 583,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 778,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 974,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 1169,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 1365,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 1560,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "img",
+        "testId": "card-image",
+        "encoreId": null,
+        "role": null,
+        "ariaLabel": null,
+        "text": "",
+        "className": "L6IwYSgXPAr7UR5vlZSa D8HBNHpyhCpooM3VbkCG x6M1ibmxldITwhXYfrM1 TxO4cJyIggVYNxMM2az4",
+        "rect": {
+          "x": 1756,
+          "y": 136,
+          "w": 172,
+          "h": 172
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "6px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "pointer"
+      }
+    ],
+    "playButtons": [
+      {
+        "tag": "button",
+        "testId": "play-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": "Play Luxury",
+        "text": "",
+        "className": "e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 503,
+          "y": 260,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "play-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": "Play FA FA FA (From \"O.M: Operation Mole\")",
+        "text": "",
+        "className": "e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 698,
+          "y": 260,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "play-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": "Play Ji Ji Re Ji - From \"Eetha\"",
+        "text": "",
+        "className": "e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 894,
+          "y": 260,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "play-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": "Play Dilruba Dilnasheen",
+        "text": "",
+        "className": "e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 1089,
+          "y": 260,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "play-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": "Play Guzarish",
+        "text": "",
+        "className": "e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 1285,
+          "y": 260,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      },
+      {
+        "tag": "button",
+        "testId": "play-button",
+        "encoreId": "buttonPrimary",
+        "role": null,
+        "ariaLabel": "Play KALYANI (with Shreya Ghoshal) - Remix",
+        "text": "",
+        "className": "e-101111-legacy-button-primary e-101111-legacy-button",
+        "rect": {
+          "x": 1480,
+          "y": 260,
+          "w": 48,
+          "h": 48
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "fontSize": "13.3333px",
+        "fontWeight": "400",
+        "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "9999px",
+        "border": "0px none rgb(179, 179, 179)",
+        "boxShadow": "none",
+        "transition": "background-color 0.15s cubic-bezier(0.3, 0, 0, 1), transform 0.15s cubic-bezier(0.3, 0, 0, 1)",
+        "transform": "none",
+        "cursor": "pointer"
+      }
+    ],
+    "shelfHeaders": [
+      {
+        "tag": "h2",
+        "testId": null,
+        "encoreId": "listRowTitle",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Trending songs",
+        "className": "e-101111-text encore-text-title-small encore-internal-color-text-base e-101111-legacy-list-row-title e-101111-overflow-w",
+        "rect": {
+          "x": 387,
+          "y": 87,
+          "w": 162,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUITitle, SpotifyMixUITitle-Arab, SpotifyMixUITitle-Cyrl, SpotifyMixUITitle-Grek, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "auto"
+      },
+      {
+        "tag": "h2",
+        "testId": null,
+        "encoreId": "listRowTitle",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Popular artists",
+        "className": "e-101111-text encore-text-title-small encore-internal-color-text-base e-101111-legacy-list-row-title e-101111-overflow-w",
+        "rect": {
+          "x": 387,
+          "y": 462,
+          "w": 155,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUITitle, SpotifyMixUITitle-Arab, SpotifyMixUITitle-Cyrl, SpotifyMixUITitle-Grek, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "auto"
+      },
+      {
+        "tag": "h2",
+        "testId": null,
+        "encoreId": "listRowTitle",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Popular albums and singles",
+        "className": "e-101111-text encore-text-title-small encore-internal-color-text-base e-101111-legacy-list-row-title e-101111-overflow-w",
+        "rect": {
+          "x": 387,
+          "y": 791,
+          "w": 287,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUITitle, SpotifyMixUITitle-Arab, SpotifyMixUITitle-Cyrl, SpotifyMixUITitle-Grek, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "auto"
+      },
+      {
+        "tag": "h2",
+        "testId": null,
+        "encoreId": "listRowTitle",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Popular radio",
+        "className": "e-101111-text encore-text-title-small encore-internal-color-text-base e-101111-legacy-list-row-title e-101111-overflow-w",
+        "rect": {
+          "x": 387,
+          "y": 1163,
+          "w": 142,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUITitle, SpotifyMixUITitle-Arab, SpotifyMixUITitle-Cyrl, SpotifyMixUITitle-Grek, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "auto"
+      },
+      {
+        "tag": "h2",
+        "testId": null,
+        "encoreId": "listRowTitle",
+        "role": null,
+        "ariaLabel": null,
+        "text": "Featured Charts",
+        "className": "e-101111-text encore-text-title-small encore-internal-color-text-base e-101111-legacy-list-row-title e-101111-overflow-w",
+        "rect": {
+          "x": 387,
+          "y": 1455,
+          "w": 172,
+          "h": 29
+        },
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "fontSize": "24px",
+        "fontWeight": "700",
+        "fontFamily": "SpotifyMixUITitle, SpotifyMixUITitle-Arab, SpotifyMixUITitle-Cyrl, SpotifyMixUITitle-Grek, SpotifyMixUITitle-Hebr, SpotifyMixUITitle-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+        "lineHeight": "normal",
+        "padding": "0px",
+        "margin": "0px",
+        "gap": "normal",
+        "borderRadius": "0px",
+        "border": "0px none rgb(255, 255, 255)",
+        "boxShadow": "none",
+        "transition": "all",
+        "transform": "none",
+        "cursor": "auto"
+      }
+    ],
+    "nowPlayingBar": {
+      "tag": "aside",
+      "testId": "now-playing-bar",
+      "encoreId": null,
+      "role": null,
+      "ariaLabel": "Now playing bar",
+      "text": "Preview of SpotifySign up to get unlimited songs and podcast",
+      "className": "TDRmHQO0LVotUz4Mzi2d GkZspcHt_sFR7ykry84w",
+      "rect": {
+        "x": 8,
+        "y": 826,
+        "w": 1424,
+        "h": 66
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "0px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "0px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "opacity 0.3s ease-in",
+      "transform": "none",
+      "cursor": "auto"
+    },
+    "signupBanner": {
+      "tag": "aside",
+      "testId": "now-playing-bar",
+      "encoreId": null,
+      "role": null,
+      "ariaLabel": "Now playing bar",
+      "text": "Preview of SpotifySign up to get unlimited songs and podcast",
+      "className": "TDRmHQO0LVotUz4Mzi2d GkZspcHt_sFR7ykry84w",
+      "rect": {
+        "x": 8,
+        "y": 826,
+        "w": 1424,
+        "h": 66
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "0px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "0px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "opacity 0.3s ease-in",
+      "transform": "none",
+      "cursor": "auto"
+    },
+    "rightSidebarToggle": {
+      "tag": "button",
+      "testId": null,
+      "encoreId": "buttonTertiary",
+      "role": null,
+      "ariaLabel": "Show Now Playing view",
+      "text": "",
+      "className": "e-101111-legacy-button e-101111-legacy-button-tertiary e-101111-overflow-wrap-anywhere e-101111-button-tertiary--icon-on",
+      "rect": {
+        "x": 1404,
+        "y": 425,
+        "w": 32,
+        "h": 32
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(179, 179, 179)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "padding": "8px",
+      "margin": "0px",
+      "gap": "normal",
+      "borderRadius": "9999px",
+      "border": "0px none rgb(179, 179, 179)",
+      "boxShadow": "none",
+      "transition": "transform 0.5s ease-out",
+      "transform": "matrix(1, 0, 0, 1, -6, 0)",
+      "cursor": "pointer"
+    },
+    "allTestIds": [
+      "root",
+      "global-nav-bar",
+      "home-button",
+      "search-icon",
+      "search-input",
+      "clear-button",
+      "browse-button",
+      "signup-button",
+      "login-button",
+      "top-sentinel",
+      "bottom-sentinel",
+      "left-sidebar-footer",
+      "left-sidebar-legal-links",
+      "language-selection-button",
+      "LayoutResizer__resize-bar",
+      "now-playing-bar",
+      "signup-bar",
+      "player-controls",
+      "general-controls",
+      "control-button-skip-back",
+      "control-button-playpause",
+      "control-button-skip-forward",
+      "control-button-repeat",
+      "playback-position",
+      "playback-progressbar",
+      "progress-bar",
+      "progress-bar-background",
+      "progress-bar-handle",
+      "playback-duration",
+      "volume-bar",
+      "volume-bar-toggle-mute-button",
+      "home-page",
+      "component-shelf",
+      "rich-title-row-shelf-header",
+      "see-all-link",
+      "carousel-scroller",
+      "card-image",
+      "play-button",
+      "carousel-previous-button",
+      "carousel-next-button",
+      "card-image-fallback",
+      "footer-div",
+      "language-selection-modal",
+      "close-button",
+      "language-option-en",
+      "language-option-af",
+      "language-option-am",
+      "language-option-ar",
+      "language-option-ar-EG",
+      "language-option-ar-MA",
+      "language-option-ar-SA",
+      "language-option-az",
+      "language-option-bg",
+      "language-option-bho",
+      "language-option-bn",
+      "language-option-bs",
+      "language-option-ca",
+      "language-option-cs",
+      "language-option-da",
+      "language-option-de",
+      "language-option-el",
+      "language-option-en-GB",
+      "language-option-es",
+      "language-option-es-419",
+      "language-option-es-AR",
+      "language-option-es-MX",
+      "language-option-et",
+      "language-option-eu",
+      "language-option-fa",
+      "language-option-fi",
+      "language-option-fil",
+      "language-option-fr",
+      "language-option-fr-CA",
+      "language-option-gl",
+      "language-option-gu",
+      "language-option-he",
+      "language-option-hi",
+      "language-option-hr",
+      "language-option-hu",
+      "language-option-id",
+      "language-option-is",
+      "language-option-it",
+      "language-option-ja",
+      "language-option-kn",
+      "language-option-ko",
+      "language-option-lt",
+      "language-option-lv",
+      "language-option-mk",
+      "language-option-ml",
+      "language-option-mr",
+      "language-option-ms",
+      "language-option-nb",
+      "language-option-ne",
+      "language-option-nl",
+      "language-option-or",
+      "language-option-pa-IN",
+      "language-option-pa-PK",
+      "language-option-pl",
+      "language-option-pt-BR",
+      "language-option-pt-PT",
+      "language-option-ro",
+      "language-option-ru",
+      "language-option-sk",
+      "language-option-sl",
+      "language-option-sr",
+      "language-option-sv",
+      "language-option-sw",
+      "language-option-ta",
+      "language-option-te",
+      "language-option-th",
+      "language-option-tr",
+      "language-option-uk",
+      "language-option-ur",
+      "language-option-vi",
+      "language-option-zh-CN",
+      "language-option-zh-HK",
+      "language-option-zh-TW",
+      "language-option-zu"
+    ],
+    "allEncoreIds": [
+      "skipLink",
+      "logoSpotify",
+      "buttonTertiary",
+      "icon",
+      "formInputIcon",
+      "formInput",
+      "text",
+      "visuallyHidden",
+      "buttonPrimary",
+      "typeList",
+      "typeListItem",
+      "link",
+      "buttonSecondary",
+      "listRow",
+      "listRowTitle",
+      "card",
+      "cardTitle",
+      "cardSubtitle",
+      "tagIcon",
+      "horizontalRule"
+    ]
+  },
+  "cardHoverStyles": {
+    "cardBg": "rgba(0, 0, 0, 0)",
+    "playBtnOpacity": null,
+    "playBtnTransform": null,
+    "playBtnBg": null,
+    "playBtnRect": null
+  },
+  "rightEdgeButtons": [
+    {
+      "ariaLabel": "Play KALYANI (with Shreya Ghoshal) - Remix",
+      "testId": "play-button",
+      "rect": {
+        "x": 1480,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Kya Baat Hai",
+      "testId": "play-button",
+      "rect": {
+        "x": 1675.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Burn This Shit Down (from GTAVI: The Album)",
+      "testId": "play-button",
+      "rect": {
+        "x": 1871,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play OUT OF MY MIND",
+      "testId": "play-button",
+      "rect": {
+        "x": 2066.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Aeroplane - From \"Think Indie\"",
+      "testId": "play-button",
+      "rect": {
+        "x": 2262,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Full Set",
+      "testId": "play-button",
+      "rect": {
+        "x": 2457.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Banjaara Mai Tera",
+      "testId": "play-button",
+      "rect": {
+        "x": 2653,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Aachi Aachi (From \"Inji Vellam\")",
+      "testId": "play-button",
+      "rect": {
+        "x": 2848.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Yeh Prem Mol Liya Title Track - From \"Yeh Prem Mol Liya\"",
+      "testId": "play-button",
+      "rect": {
+        "x": 3044,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Tu Keh De Toh (From \"Call Me Bae - Season 2\")",
+      "testId": "play-button",
+      "rect": {
+        "x": 3239.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Daddy Cool - KING Version (From \"KING\")",
+      "testId": "play-button",
+      "rect": {
+        "x": 3435,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Tum Se Tum Tak",
+      "testId": "play-button",
+      "rect": {
+        "x": 3630.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Cinderella Gana",
+      "testId": "play-button",
+      "rect": {
+        "x": 3826,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Proof of Love",
+      "testId": "play-button",
+      "rect": {
+        "x": 4021.5,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play I Met Her Again",
+      "testId": "play-button",
+      "rect": {
+        "x": 4217,
+        "y": 259.5,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Atif Aslam",
+      "testId": "play-button",
+      "rect": {
+        "x": 1480,
+        "y": 634.0625,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Anirudh Ravichander",
+      "testId": "play-button",
+      "rect": {
+        "x": 1675.5,
+        "y": 634.0625,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Udit Narayan",
+      "testId": "play-button",
+      "rect": {
+        "x": 1871,
+        "y": 634.0625,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Yo Yo Honey Singh",
+      "testId": "play-button",
+      "rect": {
+        "x": 2066.5,
+        "y": 634.0625,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": "Play Shankar-Ehsaan-Loy",
+      "testId": "play-button",
+      "rect": {
+        "x": 2262,
+        "y": 634.0625,
+        "width": 48,
+        "height": 48
+      }
+    },
+    {
+      "ariaLabel": null,
+      "testId": null,
+      "rect": {
+        "x": 1527.28125,
+        "y": 451.5,
+        "width": 76.4375,
+        "height": 32
+      }
+    },
+    {
+      "ariaLabel": "Show Now Playing view",
+      "testId": null,
+      "rect": {
+        "x": 1404,
+        "y": 425,
+        "width": 32,
+        "height": 32
+      }
+    }
+  ],
+  "createClickResult": [
+    {
+      "role": "dialog",
+      "className": "JknEZNP7Eg_Ktvr4oTIk",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "bg": "rgb(40, 40, 40)",
+      "borderRadius": "8px",
+      "boxShadow": "none",
+      "text": "Choose a languageThis updates what you read on open.spotify.comEnglishEnglishAfrikaansAfrikaansአማርኛAmharicالعَرَبِيَّةArabicعربي مصريArabic (Egypt)العَرَبِيَّة مغربيArabic (Morocco)العربية السعوديةAra"
+    },
+    {
+      "role": "dialog",
+      "className": "F2GKIwQ9UJaPtvNAUPFZ",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "bg": "rgb(18, 18, 18)",
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "text": "LocationAlbaniaAlgeriaAndorraAngolaAntigua and BarbudaArgentinaArmeniaAustraliaAustriaAzerbaijanBahrainBangladeshBarbadosBelarusBelgiumBelizeBeninBhutanBoliviaBosnia and HerzegovinaBotswanaBrazilBrune"
+    },
+    {
+      "role": "dialog",
+      "className": "",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "text": "We and our partners use cookies to personalize your experience, to show you ads based on your interests, and for measurement and analytics purposes. By using our website and services, you agree to our"
+    },
+    {
+      "role": "dialog",
+      "className": "",
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "text": "Privacy Preference CenterWhen you visit any website, it may store or retrieve information on your browser, mostly in the form of cookies. This information might be about you, your preferences, or your"
+    },
+    {
+      "role": null,
+      "className": "",
+      "rect": {
+        "x": 288,
+        "y": 123,
+        "w": 367,
+        "h": 209
+      },
+      "bg": "rgba(0, 0, 0, 0)",
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "text": "PlaylistCreate a playlist with songs or episodesBlendCombine your friends' tastes into a playlistFolderOrganize your playlists"
+    },
+    {
+      "role": "menu",
+      "className": "jYQzVuYZ4w0AC4otKEQ5",
+      "rect": {
+        "x": 288,
+        "y": 123,
+        "w": 367,
+        "h": 209
+      },
+      "bg": "rgb(40, 40, 40)",
+      "borderRadius": "8px",
+      "boxShadow": "rgba(0, 0, 0, 0.3) 0px 16px 24px 0px, rgba(0, 0, 0, 0.2) 0px 6px 8px 0px",
+      "text": "PlaylistCreate a playlist with songs or episodesBlendCombine your friends' tastes into a playlistFolderOrganize your playlists"
+    }
+  ],
+  "searchResultsComponents": {
+    "chips": [
+      {
+        "text": "",
+        "role": "checkbox",
+        "encoreId": "buttonTertiary",
+        "ariaChecked": "false",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "borderRadius": "9999px",
+        "padding": "8px",
+        "fontSize": "16px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "All",
+        "role": "checkbox",
+        "encoreId": "chip",
+        "ariaChecked": "true",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "0px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "All",
+        "role": null,
+        "encoreId": null,
+        "ariaChecked": null,
+        "bg": "rgb(255, 255, 255)",
+        "color": "rgb(0, 0, 0)",
+        "borderRadius": "9999px",
+        "padding": "4px 12px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Songs",
+        "role": "checkbox",
+        "encoreId": "chip",
+        "ariaChecked": "false",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "0px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Songs",
+        "role": null,
+        "encoreId": null,
+        "ariaChecked": null,
+        "bg": "rgba(255, 255, 255, 0.1)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "4px 12px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Playlists",
+        "role": "checkbox",
+        "encoreId": "chip",
+        "ariaChecked": "false",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "0px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Playlists",
+        "role": null,
+        "encoreId": null,
+        "ariaChecked": null,
+        "bg": "rgba(255, 255, 255, 0.1)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "4px 12px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Artists",
+        "role": "checkbox",
+        "encoreId": "chip",
+        "ariaChecked": "false",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "0px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Artists",
+        "role": null,
+        "encoreId": null,
+        "ariaChecked": null,
+        "bg": "rgba(255, 255, 255, 0.1)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "4px 12px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Albums",
+        "role": "checkbox",
+        "encoreId": "chip",
+        "ariaChecked": "false",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "0px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Albums",
+        "role": null,
+        "encoreId": null,
+        "ariaChecked": null,
+        "bg": "rgba(255, 255, 255, 0.1)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "4px 12px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      },
+      {
+        "text": "Podcasts & Shows",
+        "role": "checkbox",
+        "encoreId": "chip",
+        "ariaChecked": "false",
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(255, 255, 255)",
+        "borderRadius": "9999px",
+        "padding": "0px",
+        "fontSize": "14px",
+        "fontWeight": "400",
+        "h": 32
+      }
+    ],
+    "testIds": [
+      "root",
+      "global-nav-bar",
+      "home-button",
+      "search-icon",
+      "search-input",
+      "clear-button",
+      "browse-button",
+      "signup-button",
+      "login-button",
+      "top-sentinel",
+      "bottom-sentinel",
+      "left-sidebar-footer",
+      "left-sidebar-legal-links",
+      "language-selection-button",
+      "LayoutResizer__resize-bar",
+      "now-playing-bar",
+      "signup-bar",
+      "player-controls",
+      "general-controls",
+      "control-button-skip-back",
+      "control-button-playpause",
+      "control-button-skip-forward",
+      "control-button-repeat",
+      "playback-position",
+      "playback-progressbar",
+      "progress-bar",
+      "progress-bar-background",
+      "progress-bar-handle",
+      "playback-duration",
+      "volume-bar",
+      "volume-bar-toggle-mute-button",
+      "carousel-scroller",
+      "carousel-previous-button",
+      "carousel-next-button",
+      "grid-search-results",
+      "component-shelf",
+      "rich-title-row-shelf-header",
+      "grid-container",
+      "top-result-card",
+      "card-image",
+      "play-button",
+      "herocard-click-handler",
+      "search-tracks-result",
+      "see-all-link",
+      "track-list",
+      "tracklist-row-placeholder",
+      "tracklist-row",
+      "more-button",
+      "artists-search-entity-shelf",
+      "card-image-fallback",
+      "albums-search-entity-shelf",
+      "playlists-search-entity-shelf",
+      "podcasts-search-entity-shelf",
+      "episodes-search-entity-shelf",
+      "audiobooks-search-entity-shelf",
+      "users-search-entity-shelf",
+      "genres-search-entity-shelf",
+      "footer-div",
+      "language-selection-modal",
+      "close-button",
+      "language-option-en",
+      "language-option-af",
+      "language-option-am",
+      "language-option-ar",
+      "language-option-ar-EG",
+      "language-option-ar-MA",
+      "language-option-ar-SA",
+      "language-option-az",
+      "language-option-bg",
+      "language-option-bho",
+      "language-option-bn",
+      "language-option-bs",
+      "language-option-ca",
+      "language-option-cs",
+      "language-option-da",
+      "language-option-de",
+      "language-option-el",
+      "language-option-en-GB",
+      "language-option-es",
+      "language-option-es-419",
+      "language-option-es-AR",
+      "language-option-es-MX",
+      "language-option-et",
+      "language-option-eu",
+      "language-option-fa",
+      "language-option-fi",
+      "language-option-fil",
+      "language-option-fr",
+      "language-option-fr-CA",
+      "language-option-gl",
+      "language-option-gu",
+      "language-option-he",
+      "language-option-hi",
+      "language-option-hr",
+      "language-option-hu",
+      "language-option-id",
+      "language-option-is",
+      "language-option-it",
+      "language-option-ja",
+      "language-option-kn",
+      "language-option-ko",
+      "language-option-lt",
+      "language-option-lv",
+      "language-option-mk",
+      "language-option-ml",
+      "language-option-mr",
+      "language-option-ms",
+      "language-option-nb",
+      "language-option-ne",
+      "language-option-nl",
+      "language-option-or",
+      "language-option-pa-IN",
+      "language-option-pa-PK",
+      "language-option-pl",
+      "language-option-pt-BR",
+      "language-option-pt-PT",
+      "language-option-ro",
+      "language-option-ru",
+      "language-option-sk",
+      "language-option-sl",
+      "language-option-sr",
+      "language-option-sv",
+      "language-option-sw",
+      "language-option-ta",
+      "language-option-te",
+      "language-option-th",
+      "language-option-tr",
+      "language-option-uk",
+      "language-option-ur",
+      "language-option-vi",
+      "language-option-zh-CN",
+      "language-option-zh-HK",
+      "language-option-zh-TW",
+      "language-option-zu"
+    ]
+  },
+  "playlistDetails": {
+    "h1": {
+      "text": "Your Library",
+      "fontSize": "16px",
+      "fontWeight": "700",
+      "fontFamily": "SpotifyMixUI, SpotifyMixUI-Arab, SpotifyMixUI-Cyrl, SpotifyMixUI-Grek, SpotifyMixUI-Hebr, SpotifyMixUI-Thai, DevanagariFallback, \"Helvetica Neue\", helvetica, arial, \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"MS Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Noto Color Emoji\"",
+      "lineHeight": "normal",
+      "letterSpacing": "normal"
+    },
+    "headerBg": "none",
+    "headerRect": {
+      "x": 347,
+      "y": 64,
+      "w": 1045,
+      "h": 360
+    },
+    "actionBarButtons": [
+      {
+        "testId": "play-button",
+        "ariaLabel": "Play Today’s Top Hits",
+        "text": "",
+        "w": 56,
+        "h": 56,
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "borderRadius": "9999px"
+      },
+      {
+        "testId": null,
+        "ariaLabel": "Shuffle",
+        "text": "",
+        "w": 32,
+        "h": 32,
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "borderRadius": "9999px"
+      },
+      {
+        "testId": "add-button",
+        "ariaLabel": "Save to Your Library",
+        "text": "",
+        "w": 32,
+        "h": 56,
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "borderRadius": "9999px"
+      },
+      {
+        "testId": "more-button",
+        "ariaLabel": "More options for Today’s Top Hits",
+        "text": "",
+        "w": 32,
+        "h": 56,
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 179, 179)",
+        "borderRadius": "9999px"
+      },
+      {
+        "testId": null,
+        "ariaLabel": null,
+        "text": "List",
+        "w": 63,
+        "h": 32,
+        "bg": "rgba(0, 0, 0, 0)",
+        "color": "rgba(255, 255, 255, 0.7)",
+        "borderRadius": "4px"
+      }
+    ],
+    "tracklistRole": "grid",
+    "tracklistAriaRowCount": "0",
+    "tracklistGridCols": "[index] 16px [first] 380.5px [var1] 190.25px [var2] 190.25px [last] 120px",
+    "tracklistRowHeight": 56,
+    "tracklistRowPadding": "0px 16px",
+    "tracklistRowGap": "16px",
+    "explicitBadge": {
+      "text": "E",
+      "bg": "rgba(255, 255, 255, 0.1)",
+      "color": "rgb(255, 255, 255)",
+      "fontSize": "12px",
+      "borderRadius": "4px",
+      "w": 16,
+      "h": 16
+    }
+  },
+  "contextMenu": {
+    "rect": {
+      "x": 562,
+      "y": 513,
+      "w": 250,
+      "h": 249
+    },
+    "bg": "rgba(0, 0, 0, 0)",
+    "borderRadius": "0px",
+    "boxShadow": "none",
+    "padding": "0px",
+    "items": [
+      {
+        "text": "Add to Your Library",
+        "role": "menuitem",
+        "h": 40,
+        "padding": "8px 8px 8px 12px",
+        "fontSize": "13.3333px",
+        "color": "rgba(255, 255, 255, 0.9)"
+      },
+      {
+        "text": "Report",
+        "role": "link",
+        "h": 40,
+        "padding": "8px 8px 8px 12px",
+        "fontSize": "13.3333px",
+        "color": "rgba(255, 255, 255, 0.5)"
+      },
+      {
+        "text": "Exclude from your taste profile",
+        "role": "menuitem",
+        "h": 40,
+        "padding": "8px 8px 8px 12px",
+        "fontSize": "13.3333px",
+        "color": "rgba(255, 255, 255, 0.9)"
+      },
+      {
+        "text": "Add to folder",
+        "role": "menuitem",
+        "h": 40,
+        "padding": "8px 8px 8px 12px",
+        "fontSize": "13.3333px",
+        "color": "rgba(255, 255, 255, 0.9)"
+      },
+      {
+        "text": "Share",
+        "role": "menuitem",
+        "h": 40,
+        "padding": "8px 8px 8px 12px",
+        "fontSize": "13.3333px",
+        "color": "rgba(255, 255, 255, 0.9)"
+      },
+      {
+        "text": "Open in Desktop app",
+        "role": "menuitem",
+        "h": 40,
+        "padding": "8px 8px 8px 12px",
+        "fontSize": "13.3333px",
+        "color": "rgba(255, 255, 255, 0.9)"
+      }
+    ]
+  },
+  "playModal": {
+    "role": "dialog",
+    "ariaLabel": null,
+    "rect": {
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0
+    },
+    "bg": "rgb(40, 40, 40)",
+    "borderRadius": "8px",
+    "boxShadow": "none",
+    "padding": "0px",
+    "text": "Choose a languageThis updates what you read on open.spotify.comEnglishEnglishAfrikaansAfrikaansአማርኛAmharicالعَرَبِيَّةArabicعربي مصريArabic (Egypt)العَرَبِيَّة مغربيArabic (Morocco)العربية السعوديةArabic (Saudi Arabia)AzərbaycancaAzerbaijaniБългарскиBulgarianभोजपुरीBhojpuriবাংলাBengaliBosanskiBosnia"
+  },
+  "iconAndPlayerCSS": {
+    "svgs": [
+      {
+        "ariaHidden": "false",
+        "ariaLabel": "Spotify",
+        "viewBox": "0 0 24 24",
+        "w": 32,
+        "h": 32,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "logoSpotify",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": "Create",
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "false",
+        "ariaLabel": "Volume high",
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 32,
+        "h": 32,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 32,
+        "h": 32,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": "Play The Fate of Ophelia by Taylor Swift",
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": "Play Patient Zero by Taylor Swift",
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": "Play Blank Space by Taylor Swift",
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": "Play Opalite by Taylor Swift",
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": "Play Cruel Summer by Taylor Swift",
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 2,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 16 16",
+        "w": 16,
+        "h": 16,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 24,
+        "h": 24,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      },
+      {
+        "ariaHidden": "true",
+        "ariaLabel": null,
+        "viewBox": "0 0 24 24",
+        "w": 0,
+        "h": 0,
+        "pathsCount": 1,
+        "hasUse": false,
+        "dataEncoreId": "icon",
+        "parentAriaLabel": null,
+        "parentTestId": null
+      }
+    ],
+    "npbRuleCount": 0,
+    "npbRules": [],
+    "layoutRules": []
+  },
+  "tabSequence": [
+    {
+      "tag": "a",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Show all",
+      "href": "/section/0JQ5DB5E8N831KzFzsBBQ2",
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "div",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "LuxuryCheema Y, Gur Sidhu",
+      "href": null,
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "a",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Show all",
+      "href": "/section/0JQ5DAnM3wGh0gz1MXnu3C",
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "div",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "PritamArtist",
+      "href": null,
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "a",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Show all",
+      "href": "/section/0JQ5DAnM3wGh0gz1MXnu3B",
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "div",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Aashiqui 2Mithoon, Ankit Tiwari, Jeet Ga",
+      "href": null,
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "a",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Show all",
+      "href": "/section/0JQ5DAnM3wGh0gz1MXnu4h",
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "div",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Arijit Singh RadioWith Jeet Gannguli, Pr",
+      "href": null,
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "a",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Show all",
+      "href": "/section/0JQ5DAzQHECxDlYNI6xD1g",
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    },
+    {
+      "tag": "div",
+      "testId": null,
+      "ariaLabel": null,
+      "text": "Top Songs - GlobalYour weekly update of ",
+      "href": null,
+      "outline": "rgb(238, 238, 238) auto 1px",
+      "boxShadow": "none"
+    }
+  ]
+}
