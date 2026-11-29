@@ -246,6 +246,39 @@ type EngineCallbacks = {
   onPlayStateChange: (isPlaying: boolean) => void;
 };
 
+function cleanSearchTitle(raw: string): string {
+  return raw
+    .replace(/\s*[\(\[].*?[\)\]]/g, ' ')
+    .replace(/[-|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchItunesDirectFallback(track: TrackObject): Promise<string | null> {
+  const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
+  const cleanedTitle = cleanSearchTitle(track.name);
+  const queries = [
+    `${track.name} ${artist}`.trim(),
+    `${cleanedTitle} ${artist}`.trim(),
+    cleanedTitle,
+  ].filter((q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx);
+
+  for (const term of queries) {
+    try {
+      const res = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=1`
+      );
+      if (!res.ok) continue;
+      const data = (await res.json()) as { results?: Array<{ previewUrl?: string }> };
+      const url = data.results?.[0]?.previewUrl;
+      if (url) return url;
+    } catch {
+      // try next query
+    }
+  }
+  return null;
+}
+
 /**
  * Singleton Audio Engine outside React (Layer 1 of the reverse-engineered blueprint).
  * Uses HTMLAudioElement + Web Audio API AudioContext -> GainNode -> AnalyserNode -> destination.
@@ -257,6 +290,9 @@ class LocalAudioEngine {
   private gainNode: GainNode | null = null;
   private analyserNode: AnalyserNode | null = null;
   private blobUrlCache = new Map<string, string>();
+  private fallbackUrlCache = new Map<string, string>();
+  private fallbackAttempted = new Set<string>();
+  private currentTrack: TrackObject | null = null;
   private currentTrackId: string | null = null;
   private callbacks: EngineCallbacks | null = null;
   private volume = 0.75;
@@ -290,12 +326,19 @@ class LocalAudioEngine {
     this.audioEl.addEventListener('pause', () => {
       this.callbacks?.onPlayStateChange(false);
     });
+
+    this.audioEl.addEventListener('error', () => {
+      const active = this.currentTrack;
+      if (active && !this.fallbackAttempted.has(active.id)) {
+        void this.playFallback(active);
+      }
+    });
   }
 
-  private ensureWebAudioGraph() {
+  private async ensureWebAudioGraph(): Promise<void> {
     if (this.audioCtx) {
       if (this.audioCtx.state === 'suspended') {
-        void this.audioCtx.resume();
+        await this.audioCtx.resume();
       }
       return;
     }
@@ -326,28 +369,82 @@ class LocalAudioEngine {
     this.callbacks = cb;
   }
 
-  public async loadAndPlay(track: TrackObject): Promise<void> {
-    this.ensureWebAudioGraph();
+  private async playFallback(track: TrackObject): Promise<void> {
+    if (this.fallbackAttempted.has(track.id)) return;
+    this.fallbackAttempted.add(track.id);
 
-    let url = track.previewUrl ? apiUrl(track.previewUrl) : this.blobUrlCache.get(track.id);
+    let url: string | undefined = this.fallbackUrlCache.get(track.id);
+    if (!url && track.source !== 'demo') {
+      const itunesUrl = await fetchItunesDirectFallback(track);
+      if (itunesUrl) {
+        this.fallbackUrlCache.set(track.id, itunesUrl);
+        url = itunesUrl;
+      }
+    }
+    if (!url) {
+      let wavUrl = this.blobUrlCache.get(track.id);
+      if (!wavUrl) {
+        wavUrl = await renderTrackWavUrl(track);
+        this.blobUrlCache.set(track.id, wavUrl);
+      }
+      url = wavUrl;
+    }
+
+    if (this.currentTrackId !== track.id) return;
+    this.audioEl.src = url;
+    this.audioEl.currentTime = 0;
+    try {
+      await this.audioEl.play();
+    } catch {
+      // ignore if superseded or blocked
+    }
+  }
+
+  public async loadAndPlay(track: TrackObject): Promise<void> {
+    await this.ensureWebAudioGraph();
+    this.currentTrack = track;
+
+    const cachedFallback = this.fallbackUrlCache.get(track.id);
+    let url = cachedFallback;
+    if (!url && track.previewUrl) {
+      const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
+      const raw = track.previewUrl.startsWith('/api/stream/')
+        ? `${track.previewUrl}?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}`
+        : track.previewUrl;
+      url = apiUrl(raw);
+    }
+    if (!url) {
+      url = this.blobUrlCache.get(track.id);
+    }
     if (!url) {
       url = await renderTrackWavUrl(track);
       this.blobUrlCache.set(track.id, url);
     }
 
-    if (this.currentTrackId !== track.id) {
+    if (this.currentTrackId !== track.id || this.audioEl.src !== url) {
       this.currentTrackId = track.id;
+      this.fallbackAttempted.delete(track.id);
       this.audioEl.src = url;
       this.audioEl.currentTime = 0;
     }
 
-    await this.audioEl.play();
+    try {
+      await this.audioEl.play();
+    } catch {
+      await this.playFallback(track);
+    }
   }
 
   public async resume(): Promise<void> {
-    this.ensureWebAudioGraph();
+    await this.ensureWebAudioGraph();
     if (this.audioEl.src) {
-      await this.audioEl.play();
+      try {
+        await this.audioEl.play();
+      } catch {
+        if (this.currentTrack) {
+          await this.playFallback(this.currentTrack);
+        }
+      }
     }
   }
 

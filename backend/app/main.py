@@ -196,8 +196,8 @@ async def track_lyrics(video_id: str, title: str = "", artist: str = "") -> Dict
 
 
 @app.get("/api/stream/{video_id}")
-async def stream_audio(video_id: str, request: Request):
-    info = await music_service.resolve_stream_info(video_id)
+async def stream_audio(video_id: str, request: Request, title: str = "", artist: str = ""):
+    info = await music_service.resolve_stream_info(video_id, title=title, artist=artist)
     if not info:
         err = music_service.get_last_stream_error(video_id)
         raise HTTPException(status_code=404, detail=f"Audio stream unavailable: {err}" if err else "Audio stream unavailable")

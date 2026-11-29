@@ -67,6 +67,8 @@ def map_yt_song(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if not artists:
         artists = [{"id": "yt-art-unknown", "name": "Unknown Artist", "uri": "spotify:artist:yt-art-unknown"}]
 
+    _track_meta_cache[vid] = (title, artists[0]["name"])
+
     album_obj = item.get("album") or {}
     album_id = album_obj.get("id") or f"yt-alb-{vid}"
     album_name = album_obj.get("name") or title
@@ -453,13 +455,18 @@ async def get_lyrics(video_id: str, title: str = "", artist: str = "") -> List[D
 
 
 _last_stream_errors: Dict[str, str] = {}
+_track_meta_cache: Dict[str, Tuple[str, str]] = {}
 
 
 def get_last_stream_error(video_id: str) -> str:
     return _last_stream_errors.get(video_id, "")
 
 
-async def resolve_stream_info(video_id: str, force_refresh: bool = False) -> Optional[Dict[str, Any]]:
+async def resolve_stream_info(
+    video_id: str, force_refresh: bool = False, title: str = "", artist: str = ""
+) -> Optional[Dict[str, Any]]:
+    if title.strip():
+        _track_meta_cache[video_id] = (title.strip(), artist.strip())
     now = time.time()
     if not force_refresh and video_id in _stream_cache:
         ts, cached = _stream_cache[video_id]
@@ -543,31 +550,37 @@ async def resolve_stream_info(video_id: str, force_refresh: bool = False) -> Opt
             _last_stream_errors[video_id] = str(exc)[:300]
             # Graceful fallback to official iTunes AAC/M4A stream when cloud IP lacks YouTube cookies
             try:
-                def _song_meta():
-                    info = ytmusic.get_song(video_id)
-                    vd = (info or {}).get("videoDetails") or {}
-                    return (vd.get("title") or "").strip(), (vd.get("author") or "").strip()
+                cached_title, cached_author = _track_meta_cache.get(video_id, ("", ""))
+                meta_title, meta_author = cached_title or title, cached_author or artist
+                if not meta_title:
+                    def _song_meta():
+                        info = ytmusic.get_song(video_id)
+                        vd = (info or {}).get("videoDetails") or {}
+                        return (vd.get("title") or "").strip(), (vd.get("author") or "").strip()
 
-                title, author = await asyncio.to_thread(_song_meta)
-                if title:
-                    term = f"{title} {author}".strip()
-                    async with httpx.AsyncClient(timeout=8.0) as client:
-                        r = await client.get(
-                            "https://itunes.apple.com/search",
-                            params={"term": term, "media": "music", "entity": "song", "limit": 1},
-                        )
-                        if r.status_code == 200:
-                            results = r.json().get("results") or []
-                            if results and results[0].get("previewUrl"):
-                                fallback_data = {
-                                    "url": results[0]["previewUrl"],
-                                    "ext": "m4a",
-                                    "duration": int((results[0].get("trackTimeMillis") or 30000) / 1000),
-                                    "filesize": 0,
-                                    "headers": {"User-Agent": "Mozilla/5.0"},
-                                }
-                                _stream_cache[video_id] = (time.time(), fallback_data)
-                                return fallback_data
+                    meta_title, meta_author = await asyncio.to_thread(_song_meta)
+                if meta_title:
+                    clean_title = re.sub(r"\s*[\(\[].*?[\)\]]", " ", meta_title).strip()
+                    for term in [f"{meta_title} {meta_author}".strip(), f"{clean_title} {meta_author}".strip(), clean_title]:
+                        if not term:
+                            continue
+                        async with httpx.AsyncClient(timeout=8.0) as client:
+                            r = await client.get(
+                                "https://itunes.apple.com/search",
+                                params={"term": term, "media": "music", "entity": "song", "limit": 1},
+                            )
+                            if r.status_code == 200:
+                                results = r.json().get("results") or []
+                                if results and results[0].get("previewUrl"):
+                                    fallback_data = {
+                                        "url": results[0]["previewUrl"],
+                                        "ext": "m4a",
+                                        "duration": int((results[0].get("trackTimeMillis") or 30000) / 1000),
+                                        "filesize": 0,
+                                        "headers": {"User-Agent": "Mozilla/5.0"},
+                                    }
+                                    _stream_cache[video_id] = (time.time(), fallback_data)
+                                    return fallback_data
             except Exception:
                 pass
             return None
