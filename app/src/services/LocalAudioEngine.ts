@@ -263,29 +263,31 @@ async function fetchItunesDirectFallback(track: TrackObject): Promise<string | n
     cleanedTitle,
   ].filter((q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx);
 
-  for (const term of queries) {
-    try {
-      const res = await fetch(
-        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=1`
-      );
-      if (!res.ok) continue;
-      const data = (await res.json()) as { results?: Array<{ previewUrl?: string }> };
-      const previewUrl = data.results?.[0]?.previewUrl;
-      if (!previewUrl) continue;
-
-      // Re-wrap Apple's audio/x-m4p stream as standard audio/mp4 Blob so Android WebView always plays it
+  for (const country of ['IN', 'US']) {
+    for (const term of queries) {
       try {
-        const audioRes = await fetch(previewUrl);
-        if (audioRes.ok) {
-          const buf = await audioRes.arrayBuffer();
-          return URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
+        const res = await fetch(
+          `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&media=music&entity=song&limit=1`
+        );
+        if (!res.ok) continue;
+        const data = (await res.json()) as { results?: Array<{ previewUrl?: string }> };
+        const previewUrl = data.results?.[0]?.previewUrl;
+        if (!previewUrl) continue;
+
+        // Re-wrap Apple's audio/x-m4p stream as standard audio/mp4 Blob so Android WebView always plays it
+        try {
+          const audioRes = await fetch(previewUrl);
+          if (audioRes.ok) {
+            const buf = await audioRes.arrayBuffer();
+            return URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
+          }
+        } catch {
+          // Fallback to direct CDN URL if arrayBuffer fetch fails
         }
+        return previewUrl;
       } catch {
-        // Fallback to direct CDN URL if arrayBuffer fetch fails
+        // try next query
       }
-      return previewUrl;
-    } catch {
-      // try next query
     }
   }
   return null;
@@ -487,14 +489,14 @@ class LocalAudioEngine {
       this.audioEl.currentTime = 0;
     }
 
-    // Pre-warm iTunes audio/mp4 fallback in parallel so any stalled Render stream switches in <=1.2s
+    // Pre-warm iTunes IN/US audio/mp4 fallback in parallel in case Render is waking from sleep
     if (!cachedFallback && track.source !== 'demo') {
       void this.getOrFetchItunesUrl(track);
       this.stallTimer = window.setTimeout(() => {
         if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
           void this.playFallback(track);
         }
-      }, 1200);
+      }, 2600);
     }
 
     try {
