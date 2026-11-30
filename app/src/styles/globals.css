@@ -1078,14 +1078,23 @@ button:disabled {
     height: 134px;
   }
   .left-sidebar,
-  .right-sidebar,
+  .right-sidebar.collapsed,
   .hide-on-mobile {
     display: none !important;
+  }
+  .right-sidebar:not(.collapsed) {
+    position: fixed;
+    top: max(62px, calc(env(safe-area-inset-top) + 56px));
+    left: 6px;
+    right: 6px;
+    bottom: max(134px, calc(env(safe-area-inset-bottom) + 130px));
+    width: auto !important;
+    z-index: 45;
   }
   .mobile-bottom-nav {
     grid-area: mobile-nav;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: linear-gradient(135deg, rgba(24, 29, 38, 0.64) 0%, rgba(12, 15, 22, 0.68) 100%);
     backdrop-filter: blur(22px) saturate(175%);
     -webkit-backdrop-filter: blur(22px) saturate(175%);

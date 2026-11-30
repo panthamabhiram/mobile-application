@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, Library, Search, User } from 'lucide-react';
+import { AudioWaveform, Home, Library, Search, User } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useUIStore } from '../../store/useUIStore';
 
@@ -9,29 +9,65 @@ export const MobileBottomNav: React.FC = () => {
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const openModal = useUIStore((s) => s.openModal);
+  const rightPanelMode = useUIStore((s) => s.rightPanelMode);
+  const toggleRightPanel = useUIStore((s) => s.toggleRightPanel);
+  const setRightPanelMode = useUIStore((s) => s.setRightPanelMode);
 
-  const isHome = location.pathname === '/' || location.pathname === '/home';
-  const isSearch = location.pathname.startsWith('/search');
-  const isLibrary = location.pathname.startsWith('/collection');
-  const isProfile = location.pathname.startsWith('/user');
+  const isAudioOpen = rightPanelMode === 'spatial';
+  const isHome = !isAudioOpen && (location.pathname === '/' || location.pathname === '/home');
+  const isSearch = !isAudioOpen && location.pathname.startsWith('/search');
+  const isLibrary = !isAudioOpen && location.pathname.startsWith('/collection');
+  const isProfile = !isAudioOpen && location.pathname.startsWith('/user');
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
-      <button className={`mobile-nav-item ${isHome ? 'active' : ''}`} onClick={() => navigate('/')}>
+      <button
+        className={`mobile-nav-item ${isHome ? 'active' : ''}`}
+        onClick={() => {
+          setRightPanelMode(null);
+          navigate('/');
+        }}
+      >
         <Home size={20} />
         <span>Home</span>
       </button>
-      <button className={`mobile-nav-item ${isSearch ? 'active' : ''}`} onClick={() => navigate('/search')}>
+      <button
+        className={`mobile-nav-item ${isSearch ? 'active' : ''}`}
+        onClick={() => {
+          setRightPanelMode(null);
+          navigate('/search');
+        }}
+      >
         <Search size={20} />
         <span>Search</span>
       </button>
-      <button className={`mobile-nav-item ${isLibrary ? 'active' : ''}`} onClick={() => navigate('/collection/tracks')}>
+      <button
+        className={`mobile-nav-item ${isLibrary ? 'active' : ''}`}
+        onClick={() => {
+          setRightPanelMode(null);
+          navigate('/collection/tracks');
+        }}
+      >
         <Library size={20} />
         <span>Library</span>
       </button>
       <button
+        className={`mobile-nav-item ${isAudioOpen ? 'active' : ''}`}
+        onClick={() => toggleRightPanel('spatial')}
+      >
+        <AudioWaveform size={20} />
+        <span>Audio</span>
+      </button>
+      <button
         className={`mobile-nav-item ${isProfile ? 'active' : ''}`}
-        onClick={() => (user ? navigate('/user/demo-user') : openModal({ type: 'auth' }))}
+        onClick={() => {
+          setRightPanelMode(null);
+          if (user) {
+            navigate('/user/demo-user');
+          } else {
+            openModal({ type: 'auth' });
+          }
+        }}
       >
         <User size={20} />
         <span>{user ? 'Account' : 'Sign in'}</span>

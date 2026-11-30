@@ -1,6 +1,12 @@
 import { TrackObject } from '../types/spotify';
 import { apiUrl } from './apiBase';
-import { AudioDSPSettings, SOUND_PRESETS, SpatialAudioDSP } from './SpatialAudioDSP';
+import {
+  AudioDSPSettings,
+  AudioQualityMode,
+  SOUND_PRESETS,
+  SpatialAudioDSP,
+  StreamQualityInfo,
+} from './SpatialAudioDSP';
 
 function midiToFreq(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -61,7 +67,7 @@ function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
  * offline using OfflineAudioContext in ~15-30ms.
  */
 async function renderTrackWavUrl(track: TrackObject): Promise<string> {
-  const sampleRate = 22050; // Crisp & super fast offline render
+  const sampleRate = 44100; // CD-quality 16-bit uncompressed PCM WAV
   const durationSec = Math.max(10, track.duration_ms / 1000);
   const totalSamples = Math.floor(sampleRate * durationSec);
   const offline = new OfflineAudioContext(2, totalSamples, sampleRate);
@@ -265,13 +271,64 @@ function significantWords(text: string): string[] {
   );
 }
 
-async function fetchSaavnFullSongUrl(track: TrackObject): Promise<string | null> {
+interface ResolvedStream {
+  url: string;
+  codec: string;
+  bitrateKbps: number | null;
+  sampleRateHz: number | null;
+  isLossless: boolean;
+  isPreview: boolean;
+  sourceLabel: string;
+}
+
+function getEffectiveBitratePreference(mode: AudioQualityMode): '320kbps' | '160kbps' | '96kbps' {
+  if (mode === 'normal') return '96kbps';
+  if (mode === 'high') return '160kbps';
+  if (mode === 'lossless' || mode === 'very-high') return '320kbps';
+
+  // Auto adaptive check via Network Information API
+  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }) : null;
+  const net = nav?.connection;
+  if (net) {
+    if (net.effectiveType === 'slow-2g' || net.effectiveType === '2g') return '96kbps';
+    if (net.effectiveType === '3g' || (typeof net.downlink === 'number' && net.downlink > 0 && net.downlink < 1.5)) {
+      return '160kbps';
+    }
+  }
+  return '320kbps';
+}
+
+function bitrateOrderForMode(mode: AudioQualityMode): Array<{ quality: string; kbps: number }> {
+  const pref = getEffectiveBitratePreference(mode);
+  if (pref === '96kbps') {
+    return [
+      { quality: '96kbps', kbps: 96 },
+      { quality: '160kbps', kbps: 160 },
+      { quality: '48kbps', kbps: 48 },
+    ];
+  }
+  if (pref === '160kbps') {
+    return [
+      { quality: '160kbps', kbps: 160 },
+      { quality: '96kbps', kbps: 96 },
+      { quality: '320kbps', kbps: 320 },
+    ];
+  }
+  return [
+    { quality: '320kbps', kbps: 320 },
+    { quality: '160kbps', kbps: 160 },
+    { quality: '96kbps', kbps: 96 },
+  ];
+}
+
+async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode): Promise<ResolvedStream | null> {
   const artist = track.artists[0]?.name?.split(/[,&/]/)[0]?.trim() || '';
   const cleanedTitle = cleanSearchTitle(track.name);
   const queries = [`${cleanedTitle} ${artist}`.trim(), cleanedTitle].filter(
     (q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx
   );
   const wantedWords = significantWords(cleanedTitle);
+  const order = bitrateOrderForMode(mode);
 
   for (const term of queries) {
     try {
@@ -305,9 +362,19 @@ async function fetchSaavnFullSongUrl(track: TrackObject): Promise<string | null>
       }
 
       if (!bestItem?.downloadUrl) continue;
-      for (const q of ['320kbps', '160kbps', '96kbps']) {
-        const match = bestItem.downloadUrl.find((d) => d.quality === q && d.url);
-        if (match?.url) return match.url;
+      for (const tier of order) {
+        const match = bestItem.downloadUrl.find((d) => d.quality === tier.quality && d.url);
+        if (match?.url) {
+          return {
+            url: match.url,
+            codec: 'AAC (MP4)',
+            bitrateKbps: tier.kbps,
+            sampleRateHz: 44100,
+            isLossless: false,
+            isPreview: false,
+            sourceLabel: `Full Audio · ${tier.kbps} kbps AAC`,
+          };
+        }
       }
     } catch {
       // try next query
@@ -316,9 +383,9 @@ async function fetchSaavnFullSongUrl(track: TrackObject): Promise<string | null>
   return null;
 }
 
-async function fetchItunesDirectFallback(track: TrackObject): Promise<string | null> {
-  const fullUrl = await fetchSaavnFullSongUrl(track);
-  if (fullUrl) return fullUrl;
+async function fetchItunesDirectFallback(track: TrackObject, mode: AudioQualityMode): Promise<ResolvedStream | null> {
+  const fullStream = await fetchSaavnFullSongUrl(track, mode);
+  if (fullStream) return fullStream;
 
   const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
   const cleanedTitle = cleanSearchTitle(track.name);
@@ -339,17 +406,25 @@ async function fetchItunesDirectFallback(track: TrackObject): Promise<string | n
         const previewUrl = data.results?.[0]?.previewUrl;
         if (!previewUrl) continue;
 
-        // Re-wrap Apple's audio/x-m4p stream as standard audio/mp4 Blob so Android WebView always plays it
+        let resolvedUrl = previewUrl;
         try {
           const audioRes = await fetch(previewUrl);
           if (audioRes.ok) {
             const buf = await audioRes.arrayBuffer();
-            return URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
+            resolvedUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
           }
         } catch {
-          // Fallback to direct CDN URL if arrayBuffer fetch fails
+          // fallback to direct CDN URL
         }
-        return previewUrl;
+        return {
+          url: resolvedUrl,
+          codec: 'AAC Preview',
+          bitrateKbps: 256,
+          sampleRateHz: 44100,
+          isLossless: false,
+          isPreview: true,
+          sourceLabel: 'iTunes 30s Preview (256k)',
+        };
       } catch {
         // try next query
       }
@@ -358,36 +433,49 @@ async function fetchItunesDirectFallback(track: TrackObject): Promise<string | n
   return null;
 }
 
-function isAndroidDevice(): boolean {
+function isAndroidWebViewOrMobile(): boolean {
   if (typeof navigator === 'undefined') return false;
   return /android/i.test(navigator.userAgent);
 }
 
 /**
- * Singleton Audio Engine outside React (Layer 1 of the reverse-engineered blueprint).
- * Uses HTMLAudioElement (+ Web Audio SpatialAudioDSP on desktop; direct native Audio pipeline on Android).
+ * Singleton Audio Engine outside React.
+ * Supports Bit-Perfect bypass, Optional Web Audio Spatial DSP, Adaptive Bitrate,
+ * Lossless local FLAC/WAV/ALAC playback, and gapless next-track pre-buffering.
  */
 class LocalAudioEngine {
   private audioEl: HTMLAudioElement;
+  private preloadEl: HTMLAudioElement;
   private audioCtx: AudioContext | null = null;
   private dsp: SpatialAudioDSP | null = null;
   private gainNode: GainNode | null = null;
   private analyserNode: AnalyserNode | null = null;
-  private useNativePipeline = isAndroidDevice();
+  private useNativePipeline = isAndroidWebViewOrMobile();
   private blobUrlCache = new Map<string, string>();
-  private fallbackUrlCache = new Map<string, string>();
-  private fallbackPromises = new Map<string, Promise<string | null>>();
+  private fallbackCache = new Map<string, ResolvedStream>();
+  private fallbackPromises = new Map<string, Promise<ResolvedStream | null>>();
   private fallbackAttempted = new Set<string>();
   private stallTimer: number | null = null;
   private currentTrack: TrackObject | null = null;
   private currentTrackId: string | null = null;
   private callbacks: EngineCallbacks | null = null;
+  private streamInfoListener: ((info: StreamQualityInfo) => void) | null = null;
   private volume = 0.75;
   private muted = false;
+  private qualityMode: AudioQualityMode = 'auto';
   private dspSettings: AudioDSPSettings = {
-    preset: 'spatial-atmos',
-    ...SOUND_PRESETS['spatial-atmos'],
-    eqBands: [...SOUND_PRESETS['spatial-atmos'].eqBands],
+    preset: 'original',
+    ...SOUND_PRESETS.original,
+    eqBands: [...SOUND_PRESETS.original.eqBands],
+  };
+  private streamInfo: StreamQualityInfo = {
+    codec: 'PCM WAV',
+    bitrateKbps: 1411,
+    sampleRateHz: 44100,
+    isLossless: true,
+    isPreview: false,
+    sourceLabel: 'Ready',
+    dspMode: isAndroidWebViewOrMobile() ? 'native-hardware' : 'bit-perfect',
   };
 
   constructor() {
@@ -397,6 +485,9 @@ class LocalAudioEngine {
       this.audioEl.crossOrigin = 'anonymous';
     }
     this.audioEl.volume = this.muted ? 0 : this.volume;
+
+    this.preloadEl = new Audio();
+    this.preloadEl.preload = 'metadata';
 
     this.audioEl.addEventListener('timeupdate', () => {
       if (!this.callbacks) return;
@@ -440,9 +531,20 @@ class LocalAudioEngine {
     }
   }
 
-  private ensureWebAudioGraph(): void {
-    // Android WebView/Chromium MediaElementAudioSourceNode often mutes hardware-decoded AAC streams;
-    // keep native HTMLAudioElement playback on Android so sound is always audible.
+  private currentDspMode(): StreamQualityInfo['dspMode'] {
+    if (this.useNativePipeline) return 'native-hardware';
+    return this.dspSettings.enabled ? 'web-audio-dsp' : 'bit-perfect';
+  }
+
+  private publishStreamInfo(partial: Omit<StreamQualityInfo, 'dspMode'>): void {
+    this.streamInfo = {
+      ...partial,
+      dspMode: this.currentDspMode(),
+    };
+    this.streamInfoListener?.(this.streamInfo);
+  }
+
+  private ensureWebAudioGraph() {
     if (this.useNativePipeline) return;
 
     try {
@@ -476,24 +578,82 @@ class LocalAudioEngine {
   public setDSPSettings(settings: AudioDSPSettings): void {
     this.dspSettings = settings;
     this.dsp?.applySettings(settings);
+    this.streamInfo = { ...this.streamInfo, dspMode: this.currentDspMode() };
+    this.streamInfoListener?.(this.streamInfo);
+  }
+
+  public setQualityMode(mode: AudioQualityMode): void {
+    if (this.qualityMode !== mode) {
+      this.qualityMode = mode;
+      // Clear cached online fallback resolutions so next track or replay uses new tier
+      for (const [key, entry] of this.fallbackCache.entries()) {
+        if (entry.url.startsWith('blob:')) URL.revokeObjectURL(entry.url);
+        this.fallbackCache.delete(key);
+      }
+      if (this.currentTrack && this.currentTrack.source !== 'demo' && this.currentTrack.source !== 'local-lossless') {
+        this.fallbackAttempted.delete(this.currentTrack.id);
+        void this.loadAndPlay(this.currentTrack);
+      }
+    }
+  }
+
+  public getStreamInfo(): StreamQualityInfo {
+    return this.streamInfo;
+  }
+
+  public setStreamInfoListener(listener: (info: StreamQualityInfo) => void): void {
+    this.streamInfoListener = listener;
+    listener(this.streamInfo);
   }
 
   public setCallbacks(cb: EngineCallbacks) {
     this.callbacks = cb;
   }
 
-  private getOrFetchItunesUrl(track: TrackObject): Promise<string | null> {
-    const cached = this.fallbackUrlCache.get(track.id);
+  private trimCacheIfNeeded(): void {
+    if (this.blobUrlCache.size > 24) {
+      const oldestKey = this.blobUrlCache.keys().next().value;
+      if (oldestKey) {
+        const url = this.blobUrlCache.get(oldestKey);
+        if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+        this.blobUrlCache.delete(oldestKey);
+      }
+    }
+    if (this.fallbackCache.size > 40) {
+      const oldestKey = this.fallbackCache.keys().next().value;
+      if (oldestKey) {
+        const item = this.fallbackCache.get(oldestKey);
+        if (item?.url.startsWith('blob:')) URL.revokeObjectURL(item.url);
+        this.fallbackCache.delete(oldestKey);
+      }
+    }
+  }
+
+  private getOrFetchFallback(track: TrackObject): Promise<ResolvedStream | null> {
+    const cacheKey = `${track.id}:${this.qualityMode}`;
+    const cached = this.fallbackCache.get(cacheKey);
     if (cached) return Promise.resolve(cached);
-    const inflight = this.fallbackPromises.get(track.id);
+    const inflight = this.fallbackPromises.get(cacheKey);
     if (inflight) return inflight;
-    const p = fetchItunesDirectFallback(track).then((url) => {
-      if (url) this.fallbackUrlCache.set(track.id, url);
-      this.fallbackPromises.delete(track.id);
-      return url;
+    const p = fetchItunesDirectFallback(track, this.qualityMode).then((resolved) => {
+      if (resolved) {
+        this.fallbackCache.set(cacheKey, resolved);
+        this.trimCacheIfNeeded();
+      }
+      this.fallbackPromises.delete(cacheKey);
+      return resolved;
     });
-    this.fallbackPromises.set(track.id, p);
+    this.fallbackPromises.set(cacheKey, p);
     return p;
+  }
+
+  public warmNextTrack(track: TrackObject | undefined): void {
+    if (!track || track.source === 'demo' || track.source === 'local-lossless') return;
+    void this.getOrFetchFallback(track).then((resolved) => {
+      if (resolved && !resolved.url.startsWith('blob:')) {
+        this.preloadEl.src = resolved.url;
+      }
+    });
   }
 
   private async playFallback(track: TrackObject): Promise<void> {
@@ -501,27 +661,37 @@ class LocalAudioEngine {
     this.fallbackAttempted.add(track.id);
     this.clearStallTimer();
 
-    let url: string | undefined = this.fallbackUrlCache.get(track.id);
-    if (!url && track.source !== 'demo') {
-      url = (await this.getOrFetchItunesUrl(track)) || undefined;
+    let resolved: ResolvedStream | undefined = this.fallbackCache.get(`${track.id}:${this.qualityMode}`);
+    if (!resolved && track.source !== 'demo' && track.source !== 'local-lossless') {
+      resolved = (await this.getOrFetchFallback(track)) || undefined;
     }
-    if (!url) {
+    if (!resolved) {
       let wavUrl = this.blobUrlCache.get(track.id);
       if (!wavUrl) {
         wavUrl = await renderTrackWavUrl(track);
         this.blobUrlCache.set(track.id, wavUrl);
+        this.trimCacheIfNeeded();
       }
-      url = wavUrl;
+      resolved = {
+        url: wavUrl,
+        codec: 'PCM WAV',
+        bitrateKbps: 1411,
+        sampleRateHz: 44100,
+        isLossless: true,
+        isPreview: false,
+        sourceLabel: '44.1 kHz PCM WAV',
+      };
     }
 
     if (this.currentTrackId !== track.id) return;
     this.ensureWebAudioGraph();
-    this.audioEl.src = url;
+    this.publishStreamInfo(resolved);
+    this.audioEl.src = resolved.url;
     this.audioEl.currentTime = 0;
     try {
       await this.audioEl.play();
     } catch {
-      // ignore if superseded or blocked
+      this.callbacks?.onPlayStateChange(false);
     }
   }
 
@@ -530,21 +700,65 @@ class LocalAudioEngine {
     this.currentTrack = track;
     this.clearStallTimer();
 
-    const cachedFallback = this.fallbackUrlCache.get(track.id);
-    let url = cachedFallback;
-    if (!url && track.previewUrl) {
-      const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
-      const raw = track.previewUrl.startsWith('/api/stream/')
-        ? `${track.previewUrl}?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}`
-        : track.previewUrl;
-      url = apiUrl(raw);
+    if (track.source === 'local-lossless' && track.previewUrl) {
+      this.currentTrackId = track.id;
+      this.fallbackAttempted.add(track.id);
+      const label = track.codecLabel || 'Lossless Audio';
+      this.publishStreamInfo({
+        codec: label,
+        bitrateKbps: null,
+        sampleRateHz: 44100,
+        isLossless: true,
+        isPreview: false,
+        sourceLabel: `${label} (Direct)`,
+      });
+      if (this.audioEl.src !== track.previewUrl) {
+        this.audioEl.src = track.previewUrl;
+        this.audioEl.currentTime = 0;
+      }
+      await this.audioEl.play().catch(() => this.callbacks?.onPlayStateChange(false));
+      return;
     }
+
+    const cacheKey = `${track.id}:${this.qualityMode}`;
+    const cachedFallback = this.fallbackCache.get(cacheKey);
+    let url = cachedFallback?.url;
+    if (cachedFallback) {
+      this.publishStreamInfo(cachedFallback);
+    } else if (track.previewUrl) {
+      const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
+      const qParam = `&quality=${encodeURIComponent(this.qualityMode)}`;
+      const rawUrl = track.previewUrl.startsWith('/api/stream/')
+        ? `${track.previewUrl}?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}${qParam}`
+        : track.previewUrl;
+      url = apiUrl(rawUrl);
+      const tier = getEffectiveBitratePreference(this.qualityMode);
+      const kbps = Number.parseInt(tier, 10) || 320;
+      this.publishStreamInfo({
+        codec: 'AAC / Stream',
+        bitrateKbps: kbps,
+        sampleRateHz: 44100,
+        isLossless: false,
+        isPreview: false,
+        sourceLabel: `Streaming · ${kbps} kbps`,
+      });
+    }
+
     if (!url) {
       url = this.blobUrlCache.get(track.id);
-    }
-    if (!url) {
-      url = await renderTrackWavUrl(track);
-      this.blobUrlCache.set(track.id, url);
+      if (!url) {
+        url = await renderTrackWavUrl(track);
+        this.blobUrlCache.set(track.id, url);
+        this.trimCacheIfNeeded();
+      }
+      this.publishStreamInfo({
+        codec: 'PCM WAV',
+        bitrateKbps: 1411,
+        sampleRateHz: 44100,
+        isLossless: true,
+        isPreview: false,
+        sourceLabel: '44.1 kHz Lossless WAV',
+      });
     }
 
     if (this.currentTrackId !== track.id || this.audioEl.src !== url) {
@@ -554,9 +768,8 @@ class LocalAudioEngine {
       this.audioEl.currentTime = 0;
     }
 
-    // Pre-warm full-length 320kbps MP4 fallback in parallel and switch within 1.5s if Render is asleep
     if (!cachedFallback && track.source !== 'demo') {
-      void this.getOrFetchItunesUrl(track);
+      void this.getOrFetchFallback(track);
       this.stallTimer = window.setTimeout(() => {
         if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
           void this.playFallback(track);
@@ -585,6 +798,7 @@ class LocalAudioEngine {
   }
 
   public pause(): void {
+    this.clearStallTimer();
     this.audioEl.pause();
   }
 

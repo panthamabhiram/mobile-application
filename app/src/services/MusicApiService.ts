@@ -84,6 +84,48 @@ export function getAllKnownTracks(): TrackObject[] {
   return [...Array.from(liveTracks.values()), ...Object.values(demoTrackMap)];
 }
 
+export function registerLosslessLocalFiles(files: FileList | File[]): TrackObject[] {
+  const imported: TrackObject[] = [];
+  for (const file of Array.from(files)) {
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'AUDIO';
+    const codecMap: Record<string, string> = {
+      FLAC: 'Lossless FLAC',
+      WAV: 'Lossless PCM WAV',
+      ALAC: 'Lossless ALAC',
+      AIFF: 'Lossless AIFF',
+      AIF: 'Lossless AIFF',
+      M4A: 'Hi-Res M4A / ALAC',
+      MP3: 'Local MP3',
+    };
+    const id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const cleanName = file.name.replace(/\.[^/.]+$/, '');
+    const blobUrl = URL.createObjectURL(file);
+    const track: TrackObject = {
+      id,
+      name: cleanName,
+      uri: `spotify:track:${id}`,
+      albumId: 'alb-local-lossless',
+      albumName: 'Local Lossless Files',
+      artists: [{ id: 'art-local', name: 'Local Device Audio', uri: 'spotify:artist:art-local' }],
+      duration_ms: 180000,
+      explicit: false,
+      track_number: imported.length + 1,
+      playCount: 1,
+      images: [],
+      accentColor: '#10b981',
+      previewUrl: blobUrl,
+      genre: codecMap[ext] || `${ext} Local`,
+      source: 'local-lossless',
+      codecLabel: codecMap[ext] || `${ext} Local`,
+      synth: { bpm: 120, rootMidi: 60, chords: [[60, 64, 67]], style: 'ambient' },
+      lyrics: [],
+    };
+    liveTracks.set(id, track);
+    imported.push(track);
+  }
+  return imported;
+}
+
 export interface LiveSearchResult {
   tracks: TrackObject[];
   albums: AlbumObject[];

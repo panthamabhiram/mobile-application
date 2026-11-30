@@ -1,8 +1,15 @@
 import { create } from 'zustand';
-import { AudioDSPSettings, SOUND_PRESETS, SoundPresetId } from '../services/SpatialAudioDSP';
+import {
+  AudioDSPSettings,
+  AudioQualityMode,
+  SOUND_PRESETS,
+  SoundPresetId,
+  StreamQualityInfo,
+} from '../services/SpatialAudioDSP';
 import { localAudioEngine } from '../services/LocalAudioEngine';
 
-const AUDIO_PREF_KEY = 'verve-spatial-audio-v1';
+const AUDIO_PREF_KEY = 'verve-spatial-audio-v2';
+const QUALITY_PREF_KEY = 'verve-audio-quality-v1';
 
 function loadInitialAudioSettings(): AudioDSPSettings {
   try {
@@ -13,15 +20,27 @@ function loadInitialAudioSettings(): AudioDSPSettings {
   } catch {
     // ignore
   }
-  const def = SOUND_PRESETS['spatial-atmos'];
+  const def = SOUND_PRESETS.original;
   return {
-    preset: 'spatial-atmos',
+    preset: 'original',
     enabled: def.enabled,
     hrtfEnabled: def.hrtfEnabled,
     spatialWidth: def.spatialWidth,
     roomDepth: def.roomDepth,
     eqBands: [...def.eqBands],
   };
+}
+
+function loadInitialQuality(): AudioQualityMode {
+  try {
+    const raw = localStorage.getItem(QUALITY_PREF_KEY) as AudioQualityMode | null;
+    if (raw && ['auto', 'lossless', 'very-high', 'high', 'normal'].includes(raw)) {
+      return raw;
+    }
+  } catch {
+    // ignore
+  }
+  return 'auto';
 }
 
 function saveAudioSettings(s: AudioDSPSettings) {
@@ -33,6 +52,10 @@ function saveAudioSettings(s: AudioDSPSettings) {
 }
 
 interface AudioProfileState extends AudioDSPSettings {
+  qualityMode: AudioQualityMode;
+  activeStreamInfo: StreamQualityInfo;
+  setQualityMode: (mode: AudioQualityMode) => void;
+  setActiveStreamInfo: (info: StreamQualityInfo) => void;
   applyPreset: (preset: SoundPresetId) => void;
   setEnabled: (enabled: boolean) => void;
   setHrtfEnabled: (hrtf: boolean) => void;
@@ -43,7 +66,9 @@ interface AudioProfileState extends AudioDSPSettings {
 
 export const useAudioProfileStore = create<AudioProfileState>((set, get) => {
   const initial = loadInitialAudioSettings();
+  const initialQuality = loadInitialQuality();
   localAudioEngine.setDSPSettings(initial);
+  localAudioEngine.setQualityMode(initialQuality);
 
   const commit = (next: AudioDSPSettings) => {
     saveAudioSettings(next);
@@ -51,10 +76,26 @@ export const useAudioProfileStore = create<AudioProfileState>((set, get) => {
     set(next);
   };
 
-  return {
+  const storeApi = {
     ...initial,
+    qualityMode: initialQuality,
+    activeStreamInfo: localAudioEngine.getStreamInfo(),
 
-    applyPreset: (preset) => {
+    setQualityMode: (qualityMode: AudioQualityMode) => {
+      try {
+        localStorage.setItem(QUALITY_PREF_KEY, qualityMode);
+      } catch {
+        // ignore
+      }
+      localAudioEngine.setQualityMode(qualityMode);
+      set({ qualityMode });
+    },
+
+    setActiveStreamInfo: (activeStreamInfo: StreamQualityInfo) => {
+      set({ activeStreamInfo });
+    },
+
+    applyPreset: (preset: SoundPresetId) => {
       const p = SOUND_PRESETS[preset];
       commit({
         preset,
@@ -66,7 +107,7 @@ export const useAudioProfileStore = create<AudioProfileState>((set, get) => {
       });
     },
 
-    setEnabled: (enabled) => {
+    setEnabled: (enabled: boolean) => {
       const s = get();
       commit({
         preset: enabled ? (s.preset === 'original' ? 'spatial-atmos' : s.preset) : 'original',
@@ -78,26 +119,32 @@ export const useAudioProfileStore = create<AudioProfileState>((set, get) => {
       });
     },
 
-    setHrtfEnabled: (hrtfEnabled) => {
+    setHrtfEnabled: (hrtfEnabled: boolean) => {
       const s = get();
       commit({ ...s, enabled: true, hrtfEnabled });
     },
 
-    setSpatialWidth: (spatialWidth) => {
+    setSpatialWidth: (spatialWidth: number) => {
       const s = get();
       commit({ ...s, enabled: true, spatialWidth });
     },
 
-    setRoomDepth: (roomDepth) => {
+    setRoomDepth: (roomDepth: number) => {
       const s = get();
       commit({ ...s, enabled: true, roomDepth });
     },
 
-    setEqBand: (index, db) => {
+    setEqBand: (index: number, db: number) => {
       const s = get();
       const eqBands: [number, number, number, number, number] = [...s.eqBands];
       eqBands[index] = db;
       commit({ ...s, enabled: true, eqBands });
     },
   };
+
+  localAudioEngine.setStreamInfoListener((info) => {
+    set({ activeStreamInfo: info });
+  });
+
+  return storeApi;
 });

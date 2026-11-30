@@ -56,6 +56,7 @@ export const NowPlayingBar: React.FC = () => {
   const setFullscreen = useUIStore((s) => s.setFullscreen);
   const showToast = useUIStore((s) => s.showToast);
   const spatialEnabled = useAudioProfileStore((s) => s.enabled);
+  const activeStreamInfo = useAudioProfileStore((s) => s.activeStreamInfo);
 
   const progressRef = useRef<HTMLDivElement>(null);
   const volumeRef = useRef<HTMLDivElement>(null);
@@ -291,6 +292,37 @@ export const NowPlayingBar: React.FC = () => {
 
       {/* Right: Utility & Volume */}
       <div className="hide-on-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+        <button
+          onClick={() => toggleRightPanel('spatial')}
+          title={`${activeStreamInfo.sourceLabel} • Click to change quality or load FLAC/WAV`}
+          aria-label="Audio Quality and DSP Settings"
+          style={{
+            fontSize: 10.5,
+            fontWeight: 800,
+            padding: '3px 8px',
+            borderRadius: 999,
+            border: activeStreamInfo.isLossless
+              ? '1px solid rgba(16,185,129,0.55)'
+              : '1px solid rgba(255,255,255,0.16)',
+            backgroundColor: activeStreamInfo.isLossless
+              ? 'rgba(16,185,129,0.18)'
+              : 'rgba(255,255,255,0.06)',
+            color: activeStreamInfo.isLossless
+              ? '#34d399'
+              : activeStreamInfo.isPreview
+              ? '#fbbf24'
+              : '#e5e7eb',
+            marginRight: 4,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {activeStreamInfo.isLossless
+            ? activeStreamInfo.codec
+            : activeStreamInfo.isPreview
+            ? '30s Preview'
+            : `${activeStreamInfo.bitrateKbps || 320}k AAC`}
+        </button>
+
         <button
           className={`encore-icon-btn ${rightPanelMode === 'spatial' ? 'active active-dot' : spatialEnabled ? 'active' : ''}`}
           aria-label="Spatial Audio Studio"

@@ -111,6 +111,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       });
 
       void localAudioEngine.loadAndPlay(track);
+      const upcoming = state.explicitQueue[0] || nextContextQueue[0];
+      if (upcoming) localAudioEngine.warmNextTrack(getAnyTrack(upcoming));
       prefetchStreams([...state.explicitQueue.slice(0, 2), ...nextContextQueue.slice(0, 2)]);
     },
 

@@ -61,7 +61,8 @@ export interface TrackObject {
   previewUrl?: string;
   releaseDate?: string;
   genre?: string;
-  source?: 'demo' | 'itunes' | 'youtube';
+  source?: 'demo' | 'itunes' | 'youtube' | 'local-lossless';
+  codecLabel?: string;
   synth: {
     bpm: number;
     rootMidi: number;
