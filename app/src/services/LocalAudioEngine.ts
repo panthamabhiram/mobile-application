@@ -254,7 +254,72 @@ function cleanSearchTitle(raw: string): string {
     .trim();
 }
 
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'from', 'with', 'feat', 'song', 'video', 'audio', 'full',
+  'remix', 'version', 'original', 'motion', 'picture', 'soundtrack', 'special',
+]);
+
+function significantWords(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter(
+    (w) => w.length >= 2 && !STOP_WORDS.has(w)
+  );
+}
+
+async function fetchSaavnFullSongUrl(track: TrackObject): Promise<string | null> {
+  const artist = track.artists[0]?.name?.split(/[,&/]/)[0]?.trim() || '';
+  const cleanedTitle = cleanSearchTitle(track.name);
+  const queries = [`${cleanedTitle} ${artist}`.trim(), cleanedTitle].filter(
+    (q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx
+  );
+  const wantedWords = significantWords(cleanedTitle);
+
+  for (const term of queries) {
+    try {
+      const res = await fetch(
+        `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(term)}&limit=5`
+      );
+      if (!res.ok) continue;
+      const json = (await res.json()) as {
+        success?: boolean;
+        data?: {
+          results?: Array<{
+            name?: string;
+            downloadUrl?: Array<{ quality?: string; url?: string }>;
+          }>;
+        };
+      };
+      const results = json.data?.results || [];
+      if (results.length === 0) continue;
+
+      let bestItem: (typeof results)[number] | null = null;
+      let bestScore = -1;
+      for (const item of results) {
+        const candWords = new Set(significantWords((item.name || '').replace(/&quot;/g, '"')));
+        const overlap = wantedWords.filter((w) => candWords.has(w)).length;
+        const minNeeded = wantedWords.length > 0 ? Math.max(1, Math.ceil(wantedWords.length * 0.6)) : 0;
+        if (overlap < minNeeded) continue;
+        if (overlap > bestScore) {
+          bestScore = overlap;
+          bestItem = item;
+        }
+      }
+
+      if (!bestItem?.downloadUrl) continue;
+      for (const q of ['320kbps', '160kbps', '96kbps']) {
+        const match = bestItem.downloadUrl.find((d) => d.quality === q && d.url);
+        if (match?.url) return match.url;
+      }
+    } catch {
+      // try next query
+    }
+  }
+  return null;
+}
+
 async function fetchItunesDirectFallback(track: TrackObject): Promise<string | null> {
+  const fullUrl = await fetchSaavnFullSongUrl(track);
+  if (fullUrl) return fullUrl;
+
   const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
   const cleanedTitle = cleanSearchTitle(track.name);
   const queries = [
@@ -489,14 +554,14 @@ class LocalAudioEngine {
       this.audioEl.currentTime = 0;
     }
 
-    // Pre-warm iTunes IN/US audio/mp4 fallback in parallel in case Render is waking from sleep
+    // Pre-warm full-length 320kbps MP4 fallback in parallel and switch within 1.5s if Render is asleep
     if (!cachedFallback && track.source !== 'demo') {
       void this.getOrFetchItunesUrl(track);
       this.stallTimer = window.setTimeout(() => {
         if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
           void this.playFallback(track);
         }
-      }, 2600);
+      }, 1500);
     }
 
     try {
