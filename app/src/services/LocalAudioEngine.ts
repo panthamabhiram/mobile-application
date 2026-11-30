@@ -270,8 +270,20 @@ async function fetchItunesDirectFallback(track: TrackObject): Promise<string | n
       );
       if (!res.ok) continue;
       const data = (await res.json()) as { results?: Array<{ previewUrl?: string }> };
-      const url = data.results?.[0]?.previewUrl;
-      if (url) return url;
+      const previewUrl = data.results?.[0]?.previewUrl;
+      if (!previewUrl) continue;
+
+      // Re-wrap Apple's audio/x-m4p stream as standard audio/mp4 Blob so Android WebView always plays it
+      try {
+        const audioRes = await fetch(previewUrl);
+        if (audioRes.ok) {
+          const buf = await audioRes.arrayBuffer();
+          return URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
+        }
+      } catch {
+        // Fallback to direct CDN URL if arrayBuffer fetch fails
+      }
+      return previewUrl;
     } catch {
       // try next query
     }
@@ -279,9 +291,14 @@ async function fetchItunesDirectFallback(track: TrackObject): Promise<string | n
   return null;
 }
 
+function isAndroidDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /android/i.test(navigator.userAgent);
+}
+
 /**
  * Singleton Audio Engine outside React (Layer 1 of the reverse-engineered blueprint).
- * Uses HTMLAudioElement + Web Audio API AudioContext -> GainNode -> AnalyserNode -> destination.
+ * Uses HTMLAudioElement (+ Web Audio SpatialAudioDSP on desktop; direct native Audio pipeline on Android).
  */
 class LocalAudioEngine {
   private audioEl: HTMLAudioElement;
@@ -289,6 +306,7 @@ class LocalAudioEngine {
   private dsp: SpatialAudioDSP | null = null;
   private gainNode: GainNode | null = null;
   private analyserNode: AnalyserNode | null = null;
+  private useNativePipeline = isAndroidDevice();
   private blobUrlCache = new Map<string, string>();
   private fallbackUrlCache = new Map<string, string>();
   private fallbackPromises = new Map<string, Promise<string | null>>();
@@ -308,7 +326,10 @@ class LocalAudioEngine {
   constructor() {
     this.audioEl = new Audio();
     this.audioEl.preload = 'auto';
-    this.audioEl.crossOrigin = 'anonymous';
+    if (!this.useNativePipeline) {
+      this.audioEl.crossOrigin = 'anonymous';
+    }
+    this.audioEl.volume = this.muted ? 0 : this.volume;
 
     this.audioEl.addEventListener('timeupdate', () => {
       if (!this.callbacks) return;
@@ -353,28 +374,36 @@ class LocalAudioEngine {
   }
 
   private ensureWebAudioGraph(): void {
-    if (this.audioCtx) {
-      if (this.audioCtx.state === 'suspended') {
-        void this.audioCtx.resume();
+    // Android WebView/Chromium MediaElementAudioSourceNode often mutes hardware-decoded AAC streams;
+    // keep native HTMLAudioElement playback on Android so sound is always audible.
+    if (this.useNativePipeline) return;
+
+    try {
+      if (this.audioCtx) {
+        if (this.audioCtx.state === 'suspended') {
+          void this.audioCtx.resume();
+        }
+        return;
       }
-      return;
+
+      const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      this.audioCtx = new Ctx({ latencyHint: 'playback' });
+      const source = this.audioCtx.createMediaElementSource(this.audioEl);
+      this.dsp = new SpatialAudioDSP(this.audioCtx);
+      this.dsp.applySettings(this.dspSettings);
+      this.gainNode = this.audioCtx.createGain();
+      this.analyserNode = this.audioCtx.createAnalyser();
+      this.analyserNode.fftSize = 64;
+
+      this.gainNode.gain.value = this.muted ? 0 : this.volume;
+
+      source.connect(this.dsp.input);
+      this.dsp.output.connect(this.gainNode);
+      this.gainNode.connect(this.analyserNode);
+      this.analyserNode.connect(this.audioCtx.destination);
+    } catch {
+      this.useNativePipeline = true;
     }
-
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.audioCtx = new Ctx({ latencyHint: 'playback' });
-    const source = this.audioCtx.createMediaElementSource(this.audioEl);
-    this.dsp = new SpatialAudioDSP(this.audioCtx);
-    this.dsp.applySettings(this.dspSettings);
-    this.gainNode = this.audioCtx.createGain();
-    this.analyserNode = this.audioCtx.createAnalyser();
-    this.analyserNode.fftSize = 64;
-
-    this.gainNode.gain.value = this.muted ? 0 : this.volume;
-
-    source.connect(this.dsp.input);
-    this.dsp.output.connect(this.gainNode);
-    this.gainNode.connect(this.analyserNode);
-    this.analyserNode.connect(this.audioCtx.destination);
   }
 
   public setDSPSettings(settings: AudioDSPSettings): void {
@@ -458,14 +487,14 @@ class LocalAudioEngine {
       this.audioEl.currentTime = 0;
     }
 
-    // Pre-warm iTunes fallback in parallel so any stalled Render stream switches in <=1.8s
+    // Pre-warm iTunes audio/mp4 fallback in parallel so any stalled Render stream switches in <=1.2s
     if (!cachedFallback && track.source !== 'demo') {
       void this.getOrFetchItunesUrl(track);
       this.stallTimer = window.setTimeout(() => {
         if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
           void this.playFallback(track);
         }
-      }, 1800);
+      }, 1200);
     }
 
     try {

@@ -210,6 +210,10 @@ const lyricsCache = new Map<string, LyricsLine[]>();
 const prefetchedIds = new Set<string>();
 
 export function prefetchStreams(videoIds: string[]): void {
+  // Only background-prefetch when running against local dev server so cloud Render isn't rate-limited by yt-dlp
+  if (typeof window !== 'undefined' && window.location.port !== '5173') {
+    return;
+  }
   const toWarm = videoIds.filter((id) => id && !id.startsWith('trk-') && !prefetchedIds.has(id)).slice(0, 4);
   if (toWarm.length === 0) return;
   toWarm.forEach((id) => prefetchedIds.add(id));

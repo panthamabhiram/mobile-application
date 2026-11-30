@@ -668,6 +668,15 @@ button:disabled {
   transform: translateY(0);
 }
 
+@media (hover: none), (max-width: 767px) {
+  .entity-card-play {
+    opacity: 0.94;
+    transform: translateY(0);
+    width: 40px;
+    height: 40px;
+  }
+}
+
 .entity-card-play:hover {
   background-color: var(--spotify-green-hover);
   transform: scale(1.06);
