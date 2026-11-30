@@ -36,11 +36,57 @@ const ShellContent: React.FC = () => {
   const userId = useAuthStore((s) => s.user?.id);
   const hydrateFromBackend = useLibraryStore((s) => s.hydrateFromBackend);
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const next = usePlayerStore((s) => s.next);
   const previous = usePlayerStore((s) => s.previous);
   const openModal = useUIStore((s) => s.openModal);
+  const glassElevation = useUIStore((s) => s.glassElevation);
+  const glassLegibility = useUIStore((s) => s.glassLegibility);
+  const shellRef = useRef<HTMLDivElement>(null);
   const ambientAccent = (currentTrackId ? getAnyTrack(currentTrackId)?.accentColor : null) || '#10b981';
+
+  // Real-time 60fps pointer & touch specular refraction tracking for Liquid Glass surfaces
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell) return;
+    let rafId = 0;
+    let nextX = 50;
+    let nextY = 20;
+
+    const flushCoords = () => {
+      rafId = 0;
+      const angle = Math.round(((nextX - 50) * 1.4 + (nextY - 50) * 0.8 + 135) * 10) / 10;
+      shell.style.setProperty('--pointer-x', `${nextX.toFixed(1)}%`);
+      shell.style.setProperty('--pointer-y', `${nextY.toFixed(1)}%`);
+      shell.style.setProperty('--refract-angle', `${angle}deg`);
+    };
+
+    const scheduleUpdate = (clientX: number, clientY: number) => {
+      const w = window.innerWidth || 1;
+      const h = window.innerHeight || 1;
+      nextX = Math.max(0, Math.min(100, (clientX / w) * 100));
+      nextY = Math.max(0, Math.min(100, (clientY / h) * 100));
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(flushCoords);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => scheduleUpdate(e.clientX, e.clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches[0]) {
+        scheduleUpdate(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('touchmove', onTouchMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     void initAuth();
@@ -90,10 +136,24 @@ const ShellContent: React.FC = () => {
 
   return (
     <div
+      ref={shellRef}
       className="spotify-shell"
       data-testid="root"
+      data-glass-elevation={glassElevation}
+      data-glass-legibility={glassLegibility}
+      data-playing={isPlaying ? 'true' : 'false'}
       style={{ '--ambient-accent': ambientAccent } as React.CSSProperties}
     >
+      {/* Hidden SVG Optical Refraction Filter for Liquid Glass highlights */}
+      <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
+        <defs>
+          <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+            <feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise" />
+            <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="3" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
       <a href="#main-view" className="skip-link">
         Skip to main content
       </a>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ChevronRight, Disc3, Heart, Link2, ListPlus, Minimize2, Pause, Play, Plus, SkipBack, SkipForward, Trash2, User, X } from 'lucide-react';
+import { AudioWaveform, Check, ChevronDown, ChevronRight, Disc3, Heart, Link2, ListMusic, ListPlus, Mic2, Minimize2, Pause, Play, Plus, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Trash2, User, X } from 'lucide-react';
 import { getAnyArtist, getAnyTrack } from '../../services/MusicApiService';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { usePlayerStore } from '../../store/usePlayerStore';
@@ -19,6 +19,7 @@ export const Overlays: React.FC = () => {
   const showToast = useUIStore((s) => s.showToast);
   const isFullscreen = useUIStore((s) => s.isFullscreen);
   const setFullscreen = useUIStore((s) => s.setFullscreen);
+  const toggleRightPanel = useUIStore((s) => s.toggleRightPanel);
 
   const playlists = useLibraryStore((s) => s.playlists);
   const likedTrackIds = useLibraryStore((s) => s.likedTrackIds);
@@ -36,8 +37,14 @@ export const Overlays: React.FC = () => {
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const next = usePlayerStore((s) => s.next);
   const previous = usePlayerStore((s) => s.previous);
+  const seek = usePlayerStore((s) => s.seek);
+  const shuffle = usePlayerStore((s) => s.shuffle);
+  const repeatMode = usePlayerStore((s) => s.repeatMode);
+  const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
+  const cycleRepeat = usePlayerStore((s) => s.cycleRepeat);
 
   const [submenuOpen, setSubmenuOpen] = useState(false);
+  const [mobileShowLyrics, setMobileShowLyrics] = useState(false);
   const [editName, setEditName] = useState('');
   const [editDesc, setEditDesc] = useState('');
 
@@ -347,89 +354,352 @@ export const Overlays: React.FC = () => {
 
       {/* Fullscreen Player Overlay */}
       {isFullscreen && fsTrack && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1200,
-            background: `linear-gradient(160deg, ${fsTrack.accentColor} 0%, #121212 75%)`,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            padding: 36,
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85 }}>
-              Playing from Demo Synth
-            </span>
-            <button className="encore-icon-btn" onClick={() => setFullscreen(false)} aria-label="Exit fullscreen">
-              <Minimize2 size={22} />
-            </button>
+        <>
+          {/* Desktop Fullscreen Layout (unchanged) */}
+          <div
+            className="full-player-desktop"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1200,
+              background: `linear-gradient(160deg, ${fsTrack.accentColor} 0%, #121212 75%)`,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: 36,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.85 }}>
+                Playing from Verve
+              </span>
+              <button className="encore-icon-btn" onClick={() => setFullscreen(false)} aria-label="Exit fullscreen">
+                <Minimize2 size={22} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 36, maxWidth: 1000, margin: '0 auto', width: '100%' }}>
+              <img
+                src={fsTrack.images[0]?.url}
+                alt={fsTrack.name}
+                style={{ width: 280, height: 280, borderRadius: 10, boxShadow: '0 18px 48px rgba(0,0,0,0.6)' }}
+              />
+              <div style={{ flex: 1 }}>
+                <h1 style={{ fontSize: 48, fontWeight: 800, margin: '0 0 8px' }}>{fsTrack.name}</h1>
+                <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.8)', marginBottom: 24 }}>
+                  {fsTrack.artists.map((a) => a.name).join(', ')}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {fsTrack.lyrics.map((line, i) => {
+                    const nextLine = fsTrack.lyrics[i + 1];
+                    const active = positionMs >= line.timeMs && (!nextLine || positionMs < nextLine.timeMs);
+                    return (
+                      <div
+                        key={i}
+                        style={{
+                          fontSize: active ? 24 : 18,
+                          fontWeight: active ? 800 : 500,
+                          color: active ? '#ffffff' : 'rgba(255,255,255,0.45)',
+                          transition: 'all 180ms ease',
+                        }}
+                      >
+                        {line.words}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+                <button className="encore-icon-btn" onClick={previous}>
+                  <SkipBack size={26} fill="currentColor" />
+                </button>
+                <button
+                  onClick={togglePlay}
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: '50%',
+                    background: '#fff',
+                    color: '#000',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {isPlaying ? <Pause size={26} fill="#000" /> : <Play size={26} fill="#000" style={{ marginLeft: 3 }} />}
+                </button>
+                <button className="encore-icon-btn" onClick={() => next(false)}>
+                  <SkipForward size={26} fill="currentColor" />
+                </button>
+              </div>
+              <div style={{ fontSize: 13, fontFamily: 'var(--encore-bodyMono-font-stack)', opacity: 0.85 }}>
+                {formatDuration(positionMs)} / {formatDuration(durationMs)}
+              </div>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 36, maxWidth: 1000, margin: '0 auto', width: '100%' }}>
-            <img
-              src={fsTrack.images[0]?.url}
-              alt={fsTrack.name}
-              style={{ width: 280, height: 280, borderRadius: 10, boxShadow: '0 18px 48px rgba(0,0,0,0.6)' }}
-            />
-            <div style={{ flex: 1 }}>
-              <h1 style={{ fontSize: 48, fontWeight: 800, margin: '0 0 8px' }}>{fsTrack.name}</h1>
-              <div style={{ fontSize: 20, color: 'rgba(255,255,255,0.8)', marginBottom: 24 }}>
-                {fsTrack.artists.map((a) => a.name).join(', ')}
+          {/* Mobile Fullscreen Sheet (SatvikX Now Playing + Apple Liquid Glass) */}
+          <div
+            className="full-player-mobile"
+            style={{
+              display: 'none',
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1200,
+              background: `radial-gradient(circle at var(--pointer-x, 50%) var(--pointer-y, 25%), ${fsTrack.accentColor}52 0%, rgba(16, 20, 28, 0.88) 48%, rgba(8, 10, 14, 0.96) 100%)`,
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+              padding: 'max(16px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom))',
+            }}
+          >
+            {/* Top Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button
+                className="encore-icon-btn"
+                onClick={() => setFullscreen(false)}
+                aria-label="Collapse player"
+              >
+                <ChevronDown size={26} />
+              </button>
+              <div style={{ textAlign: 'center', minWidth: 0, flex: 1, padding: '0 12px' }}>
+                <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.68)' }}>
+                  PLAYING FROM ARTIST
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {fsTrack.artists[0]?.name || 'Verve'}
+                </div>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {fsTrack.lyrics.map((line, i) => {
-                  const nextLine = fsTrack.lyrics[i + 1];
-                  const active = positionMs >= line.timeMs && (!nextLine || positionMs < nextLine.timeMs);
-                  return (
+              <button
+                className="encore-icon-btn"
+                onClick={() => {
+                  setFullscreen(false);
+                  toggleRightPanel('queue');
+                }}
+                aria-label="Open queue"
+              >
+                <ListMusic size={22} />
+              </button>
+            </div>
+
+            {/* Artwork or Lyrics */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, minHeight: 0, padding: '14px 0' }}>
+              {mobileShowLyrics ? (
+                <div
+                  style={{
+                    width: '100%',
+                    maxHeight: '100%',
+                    overflowY: 'auto',
+                    padding: '12px 4px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 14,
+                  }}
+                >
+                  {fsTrack.lyrics.length > 0 ? (
+                    fsTrack.lyrics.map((line, i) => {
+                      const nextLine = fsTrack.lyrics[i + 1];
+                      const active = positionMs >= line.timeMs && (!nextLine || positionMs < nextLine.timeMs);
+                      return (
+                        <div
+                          key={i}
+                          style={{
+                            fontSize: active ? 22 : 17,
+                            fontWeight: active ? 800 : 600,
+                            color: active ? '#ffffff' : 'rgba(255,255,255,0.45)',
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {line.words}
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.6)', fontSize: 15 }}>
+                      No synced lyrics available for this track.
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div
+                  style={{
+                    padding: 6,
+                    borderRadius: 18,
+                    background: 'linear-gradient(145deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 100%)',
+                    border: '1px solid rgba(255,255,255,0.22)',
+                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.32), 0 24px 56px rgba(0,0,0,0.68)',
+                  }}
+                >
+                  <img
+                    src={fsTrack.images[0]?.url}
+                    alt={fsTrack.name}
+                    referrerPolicy="no-referrer"
+                    style={{
+                      width: 'min(80vw, 316px)',
+                      height: 'min(80vw, 316px)',
+                      objectFit: 'cover',
+                      borderRadius: 14,
+                      display: 'block',
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Track Info + Like */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 21, fontWeight: 800, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {fsTrack.name}
+                  </div>
+                  <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.72)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {fsTrack.artists.map((a) => a.name).join(', ')}
+                  </div>
+                </div>
+                <button
+                  className="encore-icon-btn"
+                  aria-label="Toggle Liked"
+                  onClick={() => {
+                    const added = toggleLikeTrack(fsTrack.id);
+                    showToast(added ? 'Added to Liked Songs' : 'Removed from Liked Songs');
+                  }}
+                >
+                  <Heart
+                    size={26}
+                    color={likedTrackIds.includes(fsTrack.id) ? '#1ed760' : '#ffffff'}
+                    fill={likedTrackIds.includes(fsTrack.id) ? '#1ed760' : 'none'}
+                  />
+                </button>
+              </div>
+
+              {/* Seek Bar */}
+              <div>
+                <div
+                  className="range-slider"
+                  role="slider"
+                  aria-label="Playback progress"
+                  aria-valuemin={0}
+                  aria-valuemax={durationMs}
+                  aria-valuenow={positionMs}
+                  style={{ height: 18, cursor: 'pointer' }}
+                  onClick={(e) => {
+                    if (!durationMs) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                    seek(Math.floor(ratio * durationMs));
+                  }}
+                >
+                  <div className="range-track" style={{ height: 5, background: 'rgba(255,255,255,0.22)' }}>
                     <div
-                      key={i}
+                      className="range-fill"
                       style={{
-                        fontSize: active ? 24 : 18,
-                        fontWeight: active ? 800 : 500,
-                        color: active ? '#ffffff' : 'rgba(255,255,255,0.45)',
-                        transition: 'all 180ms ease',
+                        width: `${durationMs > 0 ? Math.min(100, (positionMs / durationMs) * 100) : 0}%`,
+                        background: '#ffffff',
                       }}
                     >
-                      {line.words}
+                      <span className="range-thumb" style={{ opacity: 1, width: 12, height: 12 }} />
                     </div>
-                  );
-                })}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'rgba(255,255,255,0.65)', marginTop: 4 }}>
+                  <span>{formatDuration(positionMs)}</span>
+                  <span>{formatDuration(durationMs)}</span>
+                </div>
+              </div>
+
+              {/* Transport Controls */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 4px' }}>
+                <button
+                  className={`encore-icon-btn ${shuffle ? 'active' : ''}`}
+                  onClick={toggleShuffle}
+                  aria-label="Shuffle"
+                >
+                  <Shuffle size={22} color={shuffle ? '#1ed760' : '#ffffff'} />
+                </button>
+                <button className="encore-icon-btn" onClick={previous} aria-label="Previous">
+                  <SkipBack size={30} fill="currentColor" />
+                </button>
+                <button
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  style={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: '50%',
+                    background: '#ffffff',
+                    color: '#000000',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+                  }}
+                >
+                  {isPlaying ? <Pause size={28} fill="#000" /> : <Play size={28} fill="#000" style={{ marginLeft: 3 }} />}
+                </button>
+                <button className="encore-icon-btn" onClick={() => next(false)} aria-label="Next">
+                  <SkipForward size={30} fill="currentColor" />
+                </button>
+                <button
+                  className={`encore-icon-btn ${repeatMode !== 'off' ? 'active' : ''}`}
+                  onClick={cycleRepeat}
+                  aria-label="Repeat"
+                >
+                  {repeatMode === 'track' ? (
+                    <Repeat1 size={22} color="#1ed760" />
+                  ) : (
+                    <Repeat size={22} color={repeatMode !== 'off' ? '#1ed760' : '#ffffff'} />
+                  )}
+                </button>
+              </div>
+
+              {/* Bottom Utility Row */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-around',
+                  padding: '8px 14px',
+                  borderRadius: 16,
+                  background: 'linear-gradient(135deg, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0.04) 100%)',
+                  backdropFilter: 'blur(20px) saturate(180%)',
+                  border: '1px solid rgba(255,255,255,0.16)',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2)',
+                }}
+              >
+                <button
+                  className="encore-icon-btn"
+                  onClick={() => setMobileShowLyrics((v) => !v)}
+                  aria-label="Toggle Lyrics"
+                >
+                  <Mic2 size={20} color={mobileShowLyrics ? '#1ed760' : 'rgba(255,255,255,0.75)'} />
+                </button>
+                <button
+                  className="encore-icon-btn"
+                  onClick={() => {
+                    setFullscreen(false);
+                    toggleRightPanel('spatial');
+                  }}
+                  aria-label="Audio Quality and DSP"
+                >
+                  <AudioWaveform size={20} color="rgba(255,255,255,0.75)" />
+                </button>
+                <button
+                  className="encore-icon-btn"
+                  onClick={() => {
+                    setFullscreen(false);
+                    toggleRightPanel('queue');
+                  }}
+                  aria-label="Queue"
+                >
+                  <ListMusic size={20} color="rgba(255,255,255,0.75)" />
+                </button>
               </div>
             </div>
           </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-              <button className="encore-icon-btn" onClick={previous}>
-                <SkipBack size={26} fill="currentColor" />
-              </button>
-              <button
-                onClick={togglePlay}
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: '50%',
-                  background: '#fff',
-                  color: '#000',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                {isPlaying ? <Pause size={26} fill="#000" /> : <Play size={26} fill="#000" style={{ marginLeft: 3 }} />}
-              </button>
-              <button className="encore-icon-btn" onClick={() => next(false)}>
-                <SkipForward size={26} fill="currentColor" />
-              </button>
-            </div>
-            <div style={{ fontSize: 13, fontFamily: 'var(--encore-bodyMono-font-stack)', opacity: 0.85 }}>
-              {formatDuration(positionMs)} / {formatDuration(durationMs)}
-            </div>
-          </div>
-        </div>
+        </>
       )}
 
       {/* Snackbar Toast Queue */}

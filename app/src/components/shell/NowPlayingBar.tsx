@@ -95,14 +95,25 @@ export const NowPlayingBar: React.FC = () => {
       }
     >
       {/* Left: Track Info */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+      <div
+        style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}
+        onClick={() => {
+          if (track && window.innerWidth <= 767) {
+            setFullscreen(true);
+          }
+        }}
+      >
         {track && (
           <>
             <img
               src={track.images[0]?.url}
               alt={track.name}
               referrerPolicy="no-referrer"
-              onClick={() => navigate(`/album/${track.albumId}`)}
+              onClick={(e) => {
+                if (window.innerWidth <= 767) return;
+                e.stopPropagation();
+                navigate(`/album/${track.albumId}`);
+              }}
               className="npb-cover-img"
               style={{
                 width: 56,
@@ -116,7 +127,11 @@ export const NowPlayingBar: React.FC = () => {
             />
             <div style={{ minWidth: 0, flex: 1 }}>
               <button
-                onClick={() => navigate(`/track/${track.id}`)}
+                onClick={(e) => {
+                  if (window.innerWidth <= 767) return;
+                  e.stopPropagation();
+                  navigate(`/track/${track.id}`);
+                }}
                 style={{
                   fontSize: 14,
                   fontWeight: 600,
@@ -145,11 +160,36 @@ export const NowPlayingBar: React.FC = () => {
                 {track.artists.map((a, idx) => (
                   <React.Fragment key={a.id}>
                     {idx > 0 && ', '}
-                    <button onClick={() => navigate(`/artist/${a.id}`)} style={{ color: 'inherit' }}>
+                    <button
+                      onClick={(e) => {
+                        if (window.innerWidth <= 767) return;
+                        e.stopPropagation();
+                        navigate(`/artist/${a.id}`);
+                      }}
+                      style={{ color: 'inherit' }}
+                    >
                       {a.name}
                     </button>
                   </React.Fragment>
                 ))}
+                <span
+                  className="npb-mobile-quality"
+                  style={{
+                    display: 'none',
+                    marginLeft: 6,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: '#00e5ff',
+                    letterSpacing: '0.03em',
+                  }}
+                >
+                  •{' '}
+                  {activeStreamInfo.isLossless
+                    ? activeStreamInfo.codec
+                    : activeStreamInfo.isPreview
+                    ? '30s'
+                    : `${activeStreamInfo.bitrateKbps || 320}K`}
+                </span>
               </div>
             </div>
             <button

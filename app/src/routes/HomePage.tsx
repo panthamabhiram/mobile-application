@@ -62,7 +62,7 @@ export const HomePage: React.FC = () => {
     >
       {/* Top Filter Chips */}
       <div
-        className="glass-sticky-bar"
+        className="glass-sticky-bar home-chips-bar"
         style={{
           display: 'flex',
           gap: 8,
@@ -85,9 +85,10 @@ export const HomePage: React.FC = () => {
       </div>
 
       {/* Quick Shortcuts Grid */}
-      <div style={{ padding: '8px 24px 28px' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 800, margin: '0 0 16px', letterSpacing: '-0.03em' }}>{greeting}</h1>
+      <div className="home-quick-wrap" style={{ padding: '8px 24px 28px' }}>
+        <h1 className="home-greeting-title" style={{ fontSize: 28, fontWeight: 800, margin: '0 0 16px', letterSpacing: '-0.03em' }}>{greeting}</h1>
         <div
+          className="home-quick-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
@@ -108,12 +109,12 @@ export const HomePage: React.FC = () => {
                   if (e.key === 'Enter') navigate(`/playlist/${pl.id}`);
                 }}
               >
-                <img src={pl.images[0]?.url} alt="" style={{ width: 56, height: 56, objectFit: 'cover', flexShrink: 0 }} />
-                <span style={{ fontWeight: 700, fontSize: 14, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <img src={pl.images[0]?.url} alt="" className="home-quick-img" style={{ width: 56, height: 56, objectFit: 'cover', flexShrink: 0 }} />
+                <span className="home-quick-title" style={{ fontWeight: 700, fontSize: 14, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {pl.name}
                 </span>
                 <button
-                  className="encore-btn encore-btn-green"
+                  className="encore-btn encore-btn-green home-quick-play"
                   aria-label={active ? `Pause ${pl.name}` : `Play ${pl.name}`}
                   onClick={(e) => {
                     e.stopPropagation();

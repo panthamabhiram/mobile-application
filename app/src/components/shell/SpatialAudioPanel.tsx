@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { AudioWaveform, Disc3, FolderOpen, Headphones, RotateCcw, ShieldCheck, Sliders } from 'lucide-react';
+import { AudioWaveform, Disc3, Eye, FolderOpen, Headphones, Layers, RotateCcw, ShieldCheck, Sliders } from 'lucide-react';
 import {
   AUDIO_QUALITY_OPTIONS,
   EQ_FREQUENCIES,
@@ -9,7 +9,7 @@ import {
 import { registerLosslessLocalFiles } from '../../services/MusicApiService';
 import { useAudioProfileStore } from '../../store/useAudioProfileStore';
 import { usePlayerStore } from '../../store/usePlayerStore';
-import { useUIStore } from '../../store/useUIStore';
+import { GlassElevation, GlassLegibility, useUIStore } from '../../store/useUIStore';
 
 const EQ_LABELS = ['60Hz', '230Hz', '910Hz', '3.6kHz', '14kHz'];
 
@@ -35,6 +35,10 @@ export const SpatialAudioPanel: React.FC = () => {
 
   const playTrack = usePlayerStore((s) => s.playTrack);
   const showToast = useUIStore((s) => s.showToast);
+  const glassElevation = useUIStore((s) => s.glassElevation);
+  const setGlassElevation = useUIStore((s) => s.setGlassElevation);
+  const glassLegibility = useUIStore((s) => s.glassLegibility);
+  const setGlassLegibility = useUIStore((s) => s.setGlassLegibility);
 
   const handleImportFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -297,6 +301,79 @@ export const SpatialAudioPanel: React.FC = () => {
               </span>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Liquid Glass Elevation & Legibility Controls */}
+      <div className="glass-control-card" style={{ borderRadius: 12, padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
+            <Layers size={15} color="#10b981" />
+            <span>Liquid Glass &amp; Specular Depth</span>
+          </div>
+          <span style={{ fontSize: 10.5, fontWeight: 700, color: '#34d399', textTransform: 'uppercase' }}>
+            {glassElevation}
+          </span>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+          {(['subtle', 'elevated', 'ultra'] as GlassElevation[]).map((lvl) => {
+            const active = glassElevation === lvl;
+            return (
+              <button
+                key={lvl}
+                onClick={() => {
+                  setGlassElevation(lvl);
+                  showToast(`Glass elevation: ${lvl}`);
+                }}
+                style={{
+                  padding: '7px 8px',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: active ? 700 : 500,
+                  textTransform: 'capitalize',
+                  border: active ? '1px solid rgba(52,211,153,0.7)' : '1px solid rgba(255,255,255,0.1)',
+                  background: active ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)',
+                  color: active ? '#34d399' : '#e5e7eb',
+                  transition: 'all 220ms cubic-bezier(0.22, 1.18, 0.36, 1)',
+                }}
+              >
+                {lvl}
+              </button>
+            );
+          })}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
+            <Eye size={14} color="#34d399" />
+            <span>High-Contrast Legibility Scrim</span>
+          </div>
+          <div style={{ display: 'flex', gap: 6 }}>
+            {(['standard', 'high-contrast'] as GlassLegibility[]).map((mode) => {
+              const active = glassLegibility === mode;
+              return (
+                <button
+                  key={mode}
+                  onClick={() => {
+                    setGlassLegibility(mode);
+                    showToast(mode === 'high-contrast' ? 'High-Contrast glass legibility enabled' : 'Standard translucent glass');
+                  }}
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: 999,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    border: active ? '1px solid rgba(52,211,153,0.7)' : '1px solid rgba(255,255,255,0.1)',
+                    background: active ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)',
+                    color: active ? '#34d399' : '#b3b3b3',
+                  }}
+                >
+                  {mode === 'standard' ? 'Standard' : 'Crisp'}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,35 @@
 import { create } from 'zustand';
 import { ContextMenuState, ModalState, RightPanelMode } from '../types/spotify';
 
+export type GlassElevation = 'subtle' | 'elevated' | 'ultra';
+export type GlassLegibility = 'standard' | 'high-contrast';
+
+const GLASS_PREFS_KEY = 'verve-glass-prefs-v1';
+
+interface SavedGlassPrefs {
+  elevation?: GlassElevation;
+  legibility?: GlassLegibility;
+}
+
+function loadGlassPrefs(): SavedGlassPrefs {
+  try {
+    const raw = localStorage.getItem(GLASS_PREFS_KEY);
+    return raw ? (JSON.parse(raw) as SavedGlassPrefs) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveGlassPrefs(prefs: SavedGlassPrefs): void {
+  try {
+    localStorage.setItem(GLASS_PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+const initialGlass = loadGlassPrefs();
+
 export interface ToastMessage {
   id: number;
   text: string;
@@ -16,6 +45,8 @@ interface UIState {
   isFullscreen: boolean;
   activeHomeChip: string;
   activeDeviceName: string;
+  glassElevation: GlassElevation;
+  glassLegibility: GlassLegibility;
   contextMenu: ContextMenuState | null;
   modal: ModalState;
   toasts: ToastMessage[];
@@ -30,6 +61,8 @@ interface UIState {
   setFullscreen: (v: boolean) => void;
   setActiveHomeChip: (chip: string) => void;
   setActiveDeviceName: (name: string) => void;
+  setGlassElevation: (v: GlassElevation) => void;
+  setGlassLegibility: (v: GlassLegibility) => void;
   openContextMenu: (cm: ContextMenuState) => void;
   closeContextMenu: () => void;
   openModal: (modal: ModalState) => void;
@@ -43,12 +76,14 @@ export const useUIStore = create<UIState>((set, get) => ({
   leftSidebarWidth: 320,
   leftSidebarCollapsed: false,
   rightSidebarWidth: 320,
-  rightPanelMode: 'npv',
+  rightPanelMode: typeof window !== 'undefined' && window.innerWidth <= 767 ? null : 'npv',
   compactLibrary: false,
   explicitFilterEnabled: true,
   isFullscreen: false,
   activeHomeChip: 'All',
   activeDeviceName: 'This Web Browser (Demo Synth)',
+  glassElevation: initialGlass.elevation || 'elevated',
+  glassLegibility: initialGlass.legibility || 'standard',
   contextMenu: null,
   modal: null,
   toasts: [],
@@ -84,6 +119,14 @@ export const useUIStore = create<UIState>((set, get) => ({
   setFullscreen: (v) => set({ isFullscreen: v }),
   setActiveHomeChip: (chip) => set({ activeHomeChip: chip }),
   setActiveDeviceName: (name) => set({ activeDeviceName: name }),
+  setGlassElevation: (v) => {
+    saveGlassPrefs({ elevation: v, legibility: get().glassLegibility });
+    set({ glassElevation: v });
+  },
+  setGlassLegibility: (v) => {
+    saveGlassPrefs({ elevation: get().glassElevation, legibility: v });
+    set({ glassLegibility: v });
+  },
   openContextMenu: (cm) => set({ contextMenu: cm }),
   closeContextMenu: () => set({ contextMenu: null }),
   openModal: (modal) => set({ modal }),
