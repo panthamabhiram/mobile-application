@@ -1,14 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
-import { EntityCard, ShelfCarousel } from '../components/cards/EntityCard';
-import { DEMO_ALBUMS, DEMO_ARTISTS, DEMO_TRACKS } from '../data/demoCatalog';
+import { BentoItemData, BentoSection, EntityCard, ShelfCarousel, ViewModeToggle } from '../components/cards/EntityCard';
 import { fetchHomeLiveFeeds, HomeLiveFeed } from '../services/MusicApiService';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { usePlayerStore } from '../store/usePlayerStore';
 import { useUIStore } from '../store/useUIStore';
 
-const CHIPS = ['All', 'Telugu', 'Hindi', 'Tamil', 'English', 'Demo Synth'];
+const CHIPS = ['All', 'Telugu', 'Hindi', 'Tamil', 'English'];
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
@@ -50,7 +49,10 @@ export const HomePage: React.FC = () => {
   const showHindi = activeHomeChip === 'All' || activeHomeChip === 'Hindi';
   const showTamil = activeHomeChip === 'All' || activeHomeChip === 'Tamil';
   const showEnglish = activeHomeChip === 'All' || activeHomeChip === 'English';
-  const showDemo = activeHomeChip === 'All' || activeHomeChip === 'Demo Synth';
+
+  const quickLiveTracks = liveFeeds
+    ? [...(liveFeeds.teluguLatest || []), ...(liveFeeds.hindiLatest || []), ...(liveFeeds.globalHits || [])].slice(0, 6)
+    : [];
 
   return (
     <div
@@ -60,32 +62,37 @@ export const HomePage: React.FC = () => {
         paddingBottom: 48,
       }}
     >
-      {/* Top Filter Chips */}
+      {/* Top Filter Chips & View Mode Switcher */}
       <div
         className="glass-sticky-bar home-chips-bar"
         style={{
           display: 'flex',
-          gap: 8,
-          padding: '16px 24px 12px',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 10,
+          padding: '14px 24px 12px',
           position: 'sticky',
           top: 0,
           zIndex: 5,
-          overflowX: 'auto',
         }}
       >
-        {CHIPS.map((c) => (
-          <button
-            key={c}
-            className={`chip ${activeHomeChip === c ? 'selected' : ''}`}
-            onClick={() => setActiveHomeChip(c)}
-          >
-            {c}
-          </button>
-        ))}
+        <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollbarWidth: 'none' }}>
+          {CHIPS.map((c) => (
+            <button
+              key={c}
+              className={`chip ${activeHomeChip === c ? 'selected' : ''}`}
+              onClick={() => setActiveHomeChip(c)}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <ViewModeToggle />
       </div>
 
       {/* Quick Shortcuts Grid */}
-      <div className="home-quick-wrap" style={{ padding: '8px 24px 28px' }}>
+      <div className="home-quick-wrap" style={{ padding: '10px 24px 28px' }}>
+        <div className="shelf-eyebrow">JUMP BACK IN</div>
         <h1 className="home-greeting-title" style={{ fontSize: 28, fontWeight: 800, margin: '0 0 16px', letterSpacing: '-0.03em' }}>{greeting}</h1>
         <div
           className="home-quick-grid"
@@ -95,39 +102,73 @@ export const HomePage: React.FC = () => {
             gap: 10,
           }}
         >
-          {playlists.slice(0, 6).map((pl) => {
-            const active = isPlaying && currentContextUri === pl.uri;
-            return (
-              <div
-                key={pl.id}
-                className="quick-glass-card"
-                onClick={() => navigate(`/playlist/${pl.id}`)}
-                onMouseEnter={() => setHeroTint(pl.accentColor)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') navigate(`/playlist/${pl.id}`);
-                }}
-              >
-                <img src={pl.images[0]?.url} alt="" className="home-quick-img" style={{ width: 56, height: 56, objectFit: 'cover', flexShrink: 0 }} />
-                <span className="home-quick-title" style={{ fontWeight: 700, fontSize: 14, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {pl.name}
-                </span>
-                <button
-                  className="encore-btn encore-btn-green home-quick-play"
-                  aria-label={active ? `Pause ${pl.name}` : `Play ${pl.name}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (active) togglePlay();
-                    else playContext(pl.trackIds, pl.uri, pl.name);
-                  }}
-                  style={{ width: 38, height: 38, flexShrink: 0, boxShadow: '0 4px 10px rgba(0,0,0,0.4)' }}
-                >
-                  {active ? <Pause size={16} fill="#000" /> : <Play size={16} fill="#000" style={{ marginLeft: 2 }} />}
-                </button>
-              </div>
-            );
-          })}
+          {playlists.length > 0
+            ? playlists.slice(0, 6).map((pl) => {
+                const active = isPlaying && currentContextUri === pl.uri;
+                return (
+                  <div
+                    key={pl.id}
+                    className="quick-glass-card"
+                    onClick={() => navigate(`/playlist/${pl.id}`)}
+                    onMouseEnter={() => setHeroTint(pl.accentColor)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate(`/playlist/${pl.id}`);
+                    }}
+                  >
+                    <img src={pl.images[0]?.url} alt="" className="home-quick-img" style={{ width: 56, height: 56, objectFit: 'cover', flexShrink: 0 }} />
+                    <span className="home-quick-title" style={{ fontWeight: 700, fontSize: 14, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {pl.name}
+                    </span>
+                    <button
+                      className="encore-btn encore-btn-green home-quick-play"
+                      aria-label={active ? `Pause ${pl.name}` : `Play ${pl.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (active) togglePlay();
+                        else playContext(pl.trackIds, pl.uri, pl.name);
+                      }}
+                      style={{ width: 38, height: 38, flexShrink: 0, boxShadow: '0 4px 10px rgba(0,0,0,0.4)' }}
+                    >
+                      {active ? <Pause size={16} fill="#000" /> : <Play size={16} fill="#000" style={{ marginLeft: 2 }} />}
+                    </button>
+                  </div>
+                );
+              })
+            : quickLiveTracks.map((t) => {
+                const active = isPlaying && currentContextUri === t.uri;
+                return (
+                  <div
+                    key={t.id}
+                    className="quick-glass-card"
+                    onClick={() => navigate(`/track/${t.id}`)}
+                    onMouseEnter={() => setHeroTint(t.accentColor || '#dfa750')}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate(`/track/${t.id}`);
+                    }}
+                  >
+                    <img src={t.images[0]?.url} alt="" className="home-quick-img" style={{ width: 56, height: 56, objectFit: 'cover', flexShrink: 0 }} />
+                    <span className="home-quick-title" style={{ fontWeight: 700, fontSize: 14, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {t.name}
+                    </span>
+                    <button
+                      className="encore-btn encore-btn-green home-quick-play"
+                      aria-label={active ? `Pause ${t.name}` : `Play ${t.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (active) togglePlay();
+                        else playTrack(t.id, quickLiveTracks.map((x) => x.id), 'spotify:feed:quick-picks', 'Jump Back In');
+                      }}
+                      style={{ width: 38, height: 38, flexShrink: 0, boxShadow: '0 4px 10px rgba(0,0,0,0.4)' }}
+                    >
+                      {active ? <Pause size={16} fill="#000" /> : <Play size={16} fill="#000" style={{ marginLeft: 2 }} />}
+                    </button>
+                  </div>
+                );
+              })}
         </div>
       </div>
 
@@ -140,8 +181,20 @@ export const HomePage: React.FC = () => {
 
       {showTelugu && liveFeeds && liveFeeds.teluguLatest.length > 0 && (
         <ShelfCarousel
+          eyebrow="NEW IN TELUGU"
           title="Latest Telugu Songs"
           onShowAll={() => navigate(`/search/${encodeURIComponent('telugu latest songs')}`)}
+          listItems={liveFeeds.teluguLatest.map((t): BentoItemData => ({
+            id: t.id,
+            title: t.name,
+            subtitle: `${t.artists.map((a) => a.name).join(', ')}${t.releaseDate ? ` • ${t.releaseDate.slice(0, 4)}` : ''}`,
+            imageUrl: t.images[0]?.url || '',
+            badge: 'Telugu',
+            contextUri: t.uri,
+            onClick: () => navigate(`/track/${t.id}`),
+            onPlayClick: () =>
+              playTrack(t.id, liveFeeds.teluguLatest.map((x) => x.id), 'spotify:feed:telugu-latest', 'Latest Telugu Songs'),
+          }))}
         >
           {liveFeeds.teluguLatest.map((t) => (
             <EntityCard
@@ -166,8 +219,20 @@ export const HomePage: React.FC = () => {
 
       {showHindi && liveFeeds && liveFeeds.hindiLatest.length > 0 && (
         <ShelfCarousel
+          eyebrow="BOLLYWOOD & HINDI"
           title="Latest Hindi & Bollywood"
           onShowAll={() => navigate(`/search/${encodeURIComponent('hindi latest songs')}`)}
+          listItems={liveFeeds.hindiLatest.map((t): BentoItemData => ({
+            id: t.id,
+            title: t.name,
+            subtitle: t.artists.map((a) => a.name).join(', '),
+            imageUrl: t.images[0]?.url || '',
+            badge: 'Hindi',
+            contextUri: t.uri,
+            onClick: () => navigate(`/track/${t.id}`),
+            onPlayClick: () =>
+              playTrack(t.id, liveFeeds.hindiLatest.map((x) => x.id), 'spotify:feed:hindi-latest', 'Latest Hindi & Bollywood'),
+          }))}
         >
           {liveFeeds.hindiLatest.map((t) => (
             <EntityCard
@@ -192,8 +257,20 @@ export const HomePage: React.FC = () => {
 
       {showTamil && liveFeeds && liveFeeds.tamilLatest.length > 0 && (
         <ShelfCarousel
+          eyebrow="TAMIL CHARTS"
           title="Latest Tamil Hits"
           onShowAll={() => navigate(`/search/${encodeURIComponent('tamil latest songs')}`)}
+          listItems={liveFeeds.tamilLatest.map((t): BentoItemData => ({
+            id: t.id,
+            title: t.name,
+            subtitle: t.artists.map((a) => a.name).join(', '),
+            imageUrl: t.images[0]?.url || '',
+            badge: 'Tamil',
+            contextUri: t.uri,
+            onClick: () => navigate(`/track/${t.id}`),
+            onPlayClick: () =>
+              playTrack(t.id, liveFeeds.tamilLatest.map((x) => x.id), 'spotify:feed:tamil-latest', 'Latest Tamil Hits'),
+          }))}
         >
           {liveFeeds.tamilLatest.map((t) => (
             <EntityCard
@@ -218,8 +295,20 @@ export const HomePage: React.FC = () => {
 
       {showEnglish && liveFeeds && liveFeeds.globalHits.length > 0 && (
         <ShelfCarousel
+          eyebrow="GLOBAL CHARTS"
           title="Global Pop Hits"
           onShowAll={() => navigate(`/search/${encodeURIComponent('english pop hits 2025')}`)}
+          listItems={liveFeeds.globalHits.map((t): BentoItemData => ({
+            id: t.id,
+            title: t.name,
+            subtitle: t.artists.map((a) => a.name).join(', '),
+            imageUrl: t.images[0]?.url || '',
+            badge: 'Global',
+            contextUri: t.uri,
+            onClick: () => navigate(`/track/${t.id}`),
+            onPlayClick: () =>
+              playTrack(t.id, liveFeeds.globalHits.map((x) => x.id), 'spotify:feed:global-hits', 'Global Pop Hits'),
+          }))}
         >
           {liveFeeds.globalHits.map((t) => (
             <EntityCard
@@ -243,7 +332,22 @@ export const HomePage: React.FC = () => {
       )}
 
       {showTelugu && liveFeeds && liveFeeds.topArtists && liveFeeds.topArtists.length > 0 && (
-        <ShelfCarousel title="Top Artists in India" onShowAll={() => navigate('/search')}>
+        <ShelfCarousel
+          eyebrow="TRENDING ARTISTS"
+          title="Top Artists in India"
+          onShowAll={() => navigate('/search')}
+          listItems={liveFeeds.topArtists.map((art): BentoItemData => ({
+            id: art.id,
+            title: art.name,
+            subtitle: 'Artist',
+            imageUrl: art.images[0]?.url || '',
+            badge: 'Artist',
+            round: true,
+            contextUri: art.uri,
+            onClick: () => navigate(`/artist/${art.id}`),
+            onPlayClick: () => navigate(`/artist/${art.id}`),
+          }))}
+        >
           {liveFeeds.topArtists.map((art) => (
             <EntityCard
               key={art.id}
@@ -260,84 +364,42 @@ export const HomePage: React.FC = () => {
       )}
 
       {showTelugu && liveFeeds && liveFeeds.featuredPlaylists && liveFeeds.featuredPlaylists.length > 0 && (
-        <ShelfCarousel title="Featured Live Playlists" onShowAll={() => navigate('/search')}>
-          {liveFeeds.featuredPlaylists.map((pl) => (
-            <EntityCard
-              key={pl.id}
-              title={pl.name}
-              subtitle={pl.description}
-              imageUrl={pl.images[0]?.url || ''}
-              contextUri={pl.uri}
-              onClick={() => navigate(`/playlist/${pl.id}`)}
-              onPlayClick={() => navigate(`/playlist/${pl.id}`)}
-            />
-          ))}
-        </ShelfCarousel>
+        <BentoSection
+          eyebrow="CURATED COLLECTIONS"
+          title="Featured Live Playlists"
+          onShowAll={() => navigate('/search')}
+          testId="bento-live-playlists"
+          items={liveFeeds.featuredPlaylists.slice(0, 6).map((pl): BentoItemData => ({
+            id: pl.id,
+            title: pl.name,
+            subtitle: pl.description,
+            imageUrl: pl.images[0]?.url || '',
+            badge: 'Playlist',
+            contextUri: pl.uri,
+            onClick: () => navigate(`/playlist/${pl.id}`),
+            onPlayClick: () => navigate(`/playlist/${pl.id}`),
+          }))}
+        />
       )}
 
-      {/* Curated Demo & Synth Shelves */}
-      {showDemo && (
-        <>
-          <ShelfCarousel title="Made For You (Local Playlists)" onShowAll={() => navigate('/search')}>
-            {playlists.map((pl) => (
-              <EntityCard
-                key={pl.id}
-                title={pl.name}
-                subtitle={pl.description}
-                imageUrl={pl.images[0]?.url || ''}
-                contextUri={pl.uri}
-                onClick={() => navigate(`/playlist/${pl.id}`)}
-                onPlayClick={() => playContext(pl.trackIds, pl.uri, pl.name)}
-              />
-            ))}
-          </ShelfCarousel>
-
-          <ShelfCarousel title="Demo Synth Originals" onShowAll={() => navigate('/search')}>
-            {DEMO_TRACKS.slice(0, 8).map((t) => (
-              <EntityCard
-                key={t.id}
-                title={t.name}
-                subtitle={t.artists.map((a) => a.name).join(', ')}
-                imageUrl={t.images[0]?.url || ''}
-                contextUri={t.uri}
-                onClick={() => navigate(`/track/${t.id}`)}
-                onPlayClick={() => playTrack(t.id, DEMO_TRACKS.map((x) => x.id), 'spotify:home:demo', 'Demo Synth Originals')}
-              />
-            ))}
-          </ShelfCarousel>
-
-          <ShelfCarousel title="Popular Artists" onShowAll={() => navigate('/search')}>
-            {DEMO_ARTISTS.map((art) => {
-              const artTracks = DEMO_TRACKS.filter((t) => t.artists.some((a) => a.id === art.id)).map((t) => t.id);
-              return (
-                <EntityCard
-                  key={art.id}
-                  title={art.name}
-                  subtitle="Artist"
-                  imageUrl={art.images[0]?.url || ''}
-                  round
-                  contextUri={art.uri}
-                  onClick={() => navigate(`/artist/${art.id}`)}
-                  onPlayClick={() => playContext(artTracks, art.uri, art.name)}
-                />
-              );
-            })}
-          </ShelfCarousel>
-
-          <ShelfCarousel title="Demo Albums & Singles" onShowAll={() => navigate('/search')}>
-            {DEMO_ALBUMS.map((alb) => (
-              <EntityCard
-                key={alb.id}
-                title={alb.name}
-                subtitle={`${alb.release_date.slice(0, 4)} • ${alb.artists.map((a) => a.name).join(', ')}`}
-                imageUrl={alb.images[0]?.url || ''}
-                contextUri={alb.uri}
-                onClick={() => navigate(`/album/${alb.id}`)}
-                onPlayClick={() => playContext(alb.trackIds, alb.uri, alb.name)}
-              />
-            ))}
-          </ShelfCarousel>
-        </>
+      {/* User's Saved & Imported Collections */}
+      {playlists.length > 0 && (
+        <BentoSection
+          eyebrow="YOUR MIXES"
+          title="Made For You"
+          onShowAll={() => navigate('/collection/playlists')}
+          testId="bento-made-for-you"
+          items={playlists.slice(0, 6).map((pl): BentoItemData => ({
+            id: pl.id,
+            title: pl.name,
+            subtitle: pl.description,
+            imageUrl: pl.images[0]?.url || '',
+            badge: pl.isUserCreated ? 'Your Playlist' : 'Playlist',
+            contextUri: pl.uri,
+            onClick: () => navigate(`/playlist/${pl.id}`),
+            onPlayClick: () => playContext(pl.trackIds, pl.uri, pl.name),
+          }))}
+        />
       )}
 
       {/* Footer */}

@@ -1,7 +1,6 @@
 import { create } from 'zustand';
-import { DEMO_TRACKS } from '../data/demoCatalog';
 import { localAudioEngine } from '../services/LocalAudioEngine';
-import { getAnyTrack, prefetchStreams } from '../services/MusicApiService';
+import { getAnyTrack, prefetchStreams, recordPlaybackHistoryEvent } from '../services/MusicApiService';
 import { RepeatMode } from '../types/spotify';
 
 interface PlayerState {
@@ -66,19 +65,19 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   });
 
   return {
-    currentTrackId: DEMO_TRACKS[0].id,
+    currentTrackId: null,
     isPlaying: false,
     positionMs: 0,
-    durationMs: DEMO_TRACKS[0].duration_ms,
+    durationMs: 0,
     shuffle: false,
     repeatMode: 'off',
     volume: 0.75,
     muted: false,
-    contextUri: 'spotify:playlist:pl-todays-top-hits',
-    contextName: "Today's Top Hits",
+    contextUri: null,
+    contextName: null,
     explicitQueue: [],
-    contextQueue: DEMO_TRACKS.slice(1, 6).map((t) => t.id),
-    originalContextTracks: DEMO_TRACKS.slice(0, 6).map((t) => t.id),
+    contextQueue: [],
+    originalContextTracks: [],
     history: [],
 
     playTrack: (trackId, contextTracks, contextUri, contextName) => {
@@ -87,6 +86,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
       const state = get();
       const prevId = state.currentTrackId;
+      if (prevId && prevId !== trackId) {
+        const prevTrack = getAnyTrack(prevId);
+        const earlySkip = state.durationMs >= 45000 && state.positionMs > 0 && state.positionMs < 15000;
+        recordPlaybackHistoryEvent(prevTrack, state.positionMs, earlySkip);
+      }
       const newHistory = prevId && prevId !== trackId ? [prevId, ...state.history].slice(0, 30) : state.history;
 
       let nextContextQueue = state.contextQueue;
@@ -111,6 +115,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       });
 
       void localAudioEngine.loadAndPlay(track);
+      recordPlaybackHistoryEvent(track, track.duration_ms || 180000, false);
       const upcoming = state.explicitQueue[0] || nextContextQueue[0];
       if (upcoming) localAudioEngine.warmNextTrack(getAnyTrack(upcoming));
       prefetchStreams([...state.explicitQueue.slice(0, 2), ...nextContextQueue.slice(0, 2)]);
@@ -140,6 +145,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       });
 
       void localAudioEngine.loadAndPlay(track);
+      recordPlaybackHistoryEvent(track, track.duration_ms || 180000, false);
       prefetchStreams(rest.slice(0, 3));
     },
 
@@ -160,6 +166,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     next: (fromAutoEnd = false) => {
       const state = get();
       const { currentTrackId, repeatMode, explicitQueue, contextQueue, originalContextTracks, shuffle } = state;
+
+      if (currentTrackId) {
+        const finishedOrSkipped = getAnyTrack(currentTrackId);
+        const earlySkip = !fromAutoEnd && state.durationMs >= 45000 && state.positionMs > 0 && state.positionMs < 15000;
+        recordPlaybackHistoryEvent(finishedOrSkipped, fromAutoEnd ? state.durationMs : state.positionMs, earlySkip);
+      }
 
       if (fromAutoEnd && repeatMode === 'track' && currentTrackId) {
         const track = getAnyTrack(currentTrackId);

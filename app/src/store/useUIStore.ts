@@ -3,32 +3,20 @@ import { ContextMenuState, ModalState, RightPanelMode } from '../types/spotify';
 
 export type GlassElevation = 'subtle' | 'elevated' | 'ultra';
 export type GlassLegibility = 'standard' | 'high-contrast';
+export type ContentViewMode = 'grid' | 'list';
 
-const GLASS_PREFS_KEY = 'verve-glass-prefs-v1';
+const LOCKED_GLASS_ELEVATION: GlassElevation = 'ultra';
+const LOCKED_GLASS_LEGIBILITY: GlassLegibility = 'high-contrast';
+const VIEW_MODE_KEY = 'verve-view-mode-v1';
 
-interface SavedGlassPrefs {
-  elevation?: GlassElevation;
-  legibility?: GlassLegibility;
-}
-
-function loadGlassPrefs(): SavedGlassPrefs {
+function loadInitialViewMode(): ContentViewMode {
   try {
-    const raw = localStorage.getItem(GLASS_PREFS_KEY);
-    return raw ? (JSON.parse(raw) as SavedGlassPrefs) : {};
+    const raw = localStorage.getItem(VIEW_MODE_KEY);
+    return raw === 'list' ? 'list' : 'grid';
   } catch {
-    return {};
+    return 'grid';
   }
 }
-
-function saveGlassPrefs(prefs: SavedGlassPrefs): void {
-  try {
-    localStorage.setItem(GLASS_PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-const initialGlass = loadGlassPrefs();
 
 export interface ToastMessage {
   id: number;
@@ -43,6 +31,8 @@ interface UIState {
   compactLibrary: boolean;
   explicitFilterEnabled: boolean;
   isFullscreen: boolean;
+  fullscreenTab: 'player' | 'lyrics';
+  contentViewMode: ContentViewMode;
   activeHomeChip: string;
   activeDeviceName: string;
   glassElevation: GlassElevation;
@@ -59,6 +49,9 @@ interface UIState {
   setCompactLibrary: (v: boolean) => void;
   setExplicitFilterEnabled: (v: boolean) => void;
   setFullscreen: (v: boolean) => void;
+  setFullscreenTab: (tab: 'player' | 'lyrics') => void;
+  openPlayerPopup: (tab?: 'player' | 'lyrics') => void;
+  setContentViewMode: (mode: ContentViewMode) => void;
   setActiveHomeChip: (chip: string) => void;
   setActiveDeviceName: (name: string) => void;
   setGlassElevation: (v: GlassElevation) => void;
@@ -80,10 +73,12 @@ export const useUIStore = create<UIState>((set, get) => ({
   compactLibrary: false,
   explicitFilterEnabled: true,
   isFullscreen: false,
+  fullscreenTab: 'player',
+  contentViewMode: loadInitialViewMode(),
   activeHomeChip: 'All',
-  activeDeviceName: 'This Web Browser (Demo Synth)',
-  glassElevation: initialGlass.elevation || 'elevated',
-  glassLegibility: initialGlass.legibility || 'standard',
+  activeDeviceName: 'This Web Browser (Verve Audio)',
+  glassElevation: LOCKED_GLASS_ELEVATION,
+  glassLegibility: LOCKED_GLASS_LEGIBILITY,
   contextMenu: null,
   modal: null,
   toasts: [],
@@ -117,15 +112,23 @@ export const useUIStore = create<UIState>((set, get) => ({
   setCompactLibrary: (v) => set({ compactLibrary: v }),
   setExplicitFilterEnabled: (v) => set({ explicitFilterEnabled: v }),
   setFullscreen: (v) => set({ isFullscreen: v }),
+  setFullscreenTab: (tab) => set({ fullscreenTab: tab }),
+  openPlayerPopup: (tab = 'player') => set({ isFullscreen: true, fullscreenTab: tab }),
+  setContentViewMode: (mode) => {
+    try {
+      localStorage.setItem(VIEW_MODE_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
+    set({ contentViewMode: mode });
+  },
   setActiveHomeChip: (chip) => set({ activeHomeChip: chip }),
   setActiveDeviceName: (name) => set({ activeDeviceName: name }),
-  setGlassElevation: (v) => {
-    saveGlassPrefs({ elevation: v, legibility: get().glassLegibility });
-    set({ glassElevation: v });
+  setGlassElevation: () => {
+    set({ glassElevation: LOCKED_GLASS_ELEVATION });
   },
-  setGlassLegibility: (v) => {
-    saveGlassPrefs({ elevation: get().glassElevation, legibility: v });
-    set({ glassLegibility: v });
+  setGlassLegibility: () => {
+    set({ glassLegibility: LOCKED_GLASS_LEGIBILITY });
   },
   openContextMenu: (cm) => set({ contextMenu: cm }),
   closeContextMenu: () => set({ contextMenu: null }),

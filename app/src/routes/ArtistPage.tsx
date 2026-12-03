@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BadgeCheck, Pause, Play, Shuffle } from 'lucide-react';
-import { EntityCard, ShelfCarousel } from '../components/cards/EntityCard';
+import { BentoItemData, BentoSection } from '../components/cards/EntityCard';
 import { TracklistGrid } from '../components/tracklist/TracklistGrid';
-import { DEMO_ALBUMS, DEMO_ARTISTS, DEMO_TRACKS } from '../data/demoCatalog';
 import { getAllKnownTracks, getAnyArtist, lookupArtistDetail } from '../services/MusicApiService';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { usePlayerStore } from '../store/usePlayerStore';
@@ -38,14 +37,6 @@ export const ArtistPage: React.FC = () => {
     const initial = getAnyArtist(artistId);
     setArtist(initial);
 
-    if (artistId.startsWith('art-')) {
-      setArtistTracks(
-        DEMO_TRACKS.filter((t) => t.artists.some((a) => a.id === artistId)).sort((a, b) => b.playCount - a.playCount)
-      );
-      setArtistAlbums(DEMO_ALBUMS.filter((al) => al.artists.some((a) => a.id === artistId)));
-      return;
-    }
-
     setArtistTracks(getAllKnownTracks().filter((t) => t.artists.some((a) => a.id === artistId)));
     setLoading(true);
     void lookupArtistDetail(artistId).then((res) => {
@@ -72,7 +63,6 @@ export const ArtistPage: React.FC = () => {
   }
 
   const filteredAlbums = artistAlbums.filter((al) => discogFilter === 'all' || al.album_type === discogFilter);
-  const relatedArtists = DEMO_ARTISTS.filter((a) => a.id !== artist.id);
   const isFollowing = followedArtistIds.includes(artist.id);
   const isContextPlaying = isPlaying && currentContextUri === artist.uri;
 
@@ -150,11 +140,10 @@ export const ArtistPage: React.FC = () => {
         />
       </section>
 
-      {/* Discography */}
+      {/* Discography Bento Grid */}
       {artistAlbums.length > 0 && (
-        <section style={{ padding: '0 24px 32px' }}>
-          <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 12px' }}>Discography</h2>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <div style={{ paddingBottom: 12 }}>
+          <div style={{ display: 'flex', gap: 8, padding: '0 24px 12px' }}>
             {(['all', 'album', 'single'] as const).map((tab) => (
               <button
                 key={tab}
@@ -166,20 +155,23 @@ export const ArtistPage: React.FC = () => {
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            {filteredAlbums.map((alb) => (
-              <EntityCard
-                key={alb.id}
-                title={alb.name}
-                subtitle={`${alb.release_date.slice(0, 4)} • ${alb.album_type}`}
-                imageUrl={alb.images[0]?.url || ''}
-                contextUri={alb.uri}
-                onClick={() => navigate(`/album/${alb.id}`)}
-                onPlayClick={() => navigate(`/album/${alb.id}`)}
-              />
-            ))}
-          </div>
-        </section>
+          <BentoSection
+            eyebrow="DISCOGRAPHY"
+            title="Albums & Singles"
+            showViewToggle
+            testId="bento-artist-discography"
+            items={filteredAlbums.map((alb): BentoItemData => ({
+              id: alb.id,
+              title: alb.name,
+              subtitle: `${alb.release_date.slice(0, 4)} • ${alb.album_type}`,
+              imageUrl: alb.images[0]?.url || '',
+              badge: alb.album_type,
+              contextUri: alb.uri,
+              onClick: () => navigate(`/album/${alb.id}`),
+              onPlayClick: () => navigate(`/album/${alb.id}`),
+            }))}
+          />
+        </div>
       )}
 
       {/* About Card */}
@@ -201,27 +193,6 @@ export const ArtistPage: React.FC = () => {
           <p style={{ margin: 0, fontSize: 14, color: 'rgba(255,255,255,0.88)', lineHeight: 1.5 }}>{artist.bio}</p>
         </div>
       </section>
-
-      <ShelfCarousel title="Fans also like">
-        {relatedArtists.map((rel) => (
-          <EntityCard
-            key={rel.id}
-            title={rel.name}
-            subtitle="Artist"
-            imageUrl={rel.images[0]?.url || ''}
-            round
-            contextUri={rel.uri}
-            onClick={() => navigate(`/artist/${rel.id}`)}
-            onPlayClick={() =>
-              playContext(
-                DEMO_TRACKS.filter((t) => t.artists.some((a) => a.id === rel.id)).map((t) => t.id),
-                rel.uri,
-                rel.name
-              )
-            }
-          />
-        ))}
-      </ShelfCarousel>
     </div>
   );
 };

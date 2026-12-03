@@ -4,11 +4,12 @@ export interface ImageObject {
   height?: number;
 }
 
-export type SynthStyle = 'synthwave' | 'lofi' | 'house' | 'ambient' | 'acoustic' | 'rock' | 'jazz';
-
 export interface LyricsLine {
   timeMs: number;
   words: string;
+  english?: string;
+  romanized?: string;
+  original?: string;
 }
 
 export interface SimplifiedArtist {
@@ -24,7 +25,7 @@ export interface ArtistObject extends SimplifiedArtist {
   verified: boolean;
   bio: string;
   accentColor: string;
-  source?: 'demo' | 'itunes' | 'youtube';
+  source?: 'youtube' | 'jiosaavn' | 'spotify' | 'external';
 }
 
 export interface SimplifiedAlbum {
@@ -36,7 +37,7 @@ export interface SimplifiedAlbum {
   images: ImageObject[];
   artists: SimplifiedArtist[];
   accentColor: string;
-  source?: 'demo' | 'itunes' | 'youtube';
+  source?: 'youtube' | 'jiosaavn' | 'spotify' | 'external';
 }
 
 export interface AlbumObject extends SimplifiedAlbum {
@@ -61,14 +62,8 @@ export interface TrackObject {
   previewUrl?: string;
   releaseDate?: string;
   genre?: string;
-  source?: 'demo' | 'itunes' | 'youtube' | 'local-lossless';
+  source?: 'youtube' | 'jiosaavn' | 'spotify' | 'external' | 'local-lossless';
   codecLabel?: string;
-  synth: {
-    bpm: number;
-    rootMidi: number;
-    chords: number[][];
-    style: SynthStyle;
-  };
   lyrics: LyricsLine[];
 }
 
@@ -101,7 +96,7 @@ export interface CategoryObject {
 
 export type RepeatMode = 'off' | 'context' | 'track';
 
-export type RightPanelMode = 'npv' | 'queue' | 'devices' | 'spatial' | null;
+export type RightPanelMode = 'npv' | 'queue' | 'devices' | 'spatial' | 'ai' | null;
 
 export interface ContextMenuState {
   x: number;

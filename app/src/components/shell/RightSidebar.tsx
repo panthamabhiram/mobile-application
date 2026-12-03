@@ -7,6 +7,7 @@ import { useLibraryStore } from '../../store/useLibraryStore';
 import { usePlayerStore } from '../../store/usePlayerStore';
 import { useUIStore } from '../../store/useUIStore';
 import { formatCompactNumber } from '../../utils/artwork';
+import { AiAgentsPanel } from './AiAgentsPanel';
 import { SpatialAudioPanel } from './SpatialAudioPanel';
 
 const LiveSpectrum: React.FC<{ isPlaying: boolean; accent: string }> = ({ isPlaying, accent }) => {
@@ -53,7 +54,7 @@ const LiveSpectrum: React.FC<{ isPlaying: boolean; accent: string }> = ({ isPlay
             flex: 1,
             height: h,
             borderRadius: 2,
-            backgroundColor: accent || '#1ed760',
+            backgroundColor: accent || 'var(--verve-accent, #dfa750)',
             opacity: isPlaying ? 0.9 : 0.35,
             transition: 'height 60ms linear',
           }}
@@ -139,7 +140,8 @@ export const RightSidebar: React.FC = () => {
           {rightPanelMode === 'npv' && (contextName || 'Now Playing')}
           {rightPanelMode === 'queue' && 'Queue'}
           {rightPanelMode === 'devices' && 'Connect to a device'}
-          {rightPanelMode === 'spatial' && 'Spatial Audio Studio'}
+          {rightPanelMode === 'spatial' && 'Sound Studio'}
+          {rightPanelMode === 'ai' && 'Verve AI DJ'}
         </div>
         <button
           className="encore-icon-btn"
@@ -152,6 +154,7 @@ export const RightSidebar: React.FC = () => {
 
       {/* Body */}
       <div className="spotify-scroll" style={{ flex: 1, padding: 16 }}>
+        <div key={rightPanelMode} className="panel-transition-pane">
         {rightPanelMode === 'npv' && currentTrack && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <img
@@ -193,8 +196,8 @@ export const RightSidebar: React.FC = () => {
                       width: 22,
                       height: 22,
                       borderRadius: '50%',
-                      background: '#1ed760',
-                      color: '#000',
+                      background: 'var(--verve-accent, #dfa750)',
+                      color: '#0b0b0d',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -454,10 +457,12 @@ export const RightSidebar: React.FC = () => {
 
         {rightPanelMode === 'spatial' && <SpatialAudioPanel />}
 
+        {rightPanelMode === 'ai' && <AiAgentsPanel />}
+
         {rightPanelMode === 'devices' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ padding: 14, borderRadius: 8, background: 'rgba(30, 215, 96, 0.12)', border: '1px solid rgba(30,215,96,0.4)' }}>
-              <div style={{ fontSize: 12, color: '#1ed760', fontWeight: 700, textTransform: 'uppercase' }}>
+            <div style={{ padding: 14, borderRadius: 8, background: 'var(--verve-accent-soft, rgba(223, 167, 80, 0.14))', border: '1px solid var(--verve-accent-border, rgba(223, 167, 80, 0.42))' }}>
+              <div style={{ fontSize: 12, color: 'var(--verve-accent-bright, #efc278)', fontWeight: 700, textTransform: 'uppercase' }}>
                 Current device
               </div>
               <div style={{ fontSize: 15, fontWeight: 700, marginTop: 4 }}>{activeDeviceName}</div>
@@ -491,7 +496,7 @@ export const RightSidebar: React.FC = () => {
                     padding: '10px 12px',
                     borderRadius: 6,
                     background: selected ? 'var(--background-tinted-base)' : 'transparent',
-                    color: selected ? '#1ed760' : '#fff',
+                    color: selected ? 'var(--verve-accent-bright, #efc278)' : '#f5f3ee',
                     textAlign: 'left',
                   }}
                 >
@@ -502,6 +507,7 @@ export const RightSidebar: React.FC = () => {
             })}
           </div>
         )}
+        </div>
       </div>
     </aside>
   );

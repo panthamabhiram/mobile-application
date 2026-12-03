@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import secrets
 import uuid
 from typing import Any, Dict, List, Optional
@@ -11,14 +12,38 @@ from pydantic import BaseModel
 from app import auth, db
 from app.services import music_service
 
-app = FastAPI(title="Verve Music Production Backend", version="2.1.0")
+def _build_stream_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        follow_redirects=True,
+        timeout=httpx.Timeout(connect=8.0, read=30.0, write=10.0, pool=8.0),
+        limits=httpx.Limits(max_connections=40, max_keepalive_connections=20),
+    )
+
 
 # Persistent keep-alive connection pool for fast audio Range streaming
-stream_client = httpx.AsyncClient(
-    follow_redirects=True,
-    timeout=30.0,
-    limits=httpx.Limits(max_connections=40, max_keepalive_connections=20),
-)
+stream_client = _build_stream_client()
+
+
+def _get_stream_client() -> httpx.AsyncClient:
+    global stream_client
+    if stream_client.is_closed:
+        stream_client = _build_stream_client()
+    return stream_client
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db.init_db()
+    _get_stream_client()
+    try:
+        yield
+    finally:
+        if not stream_client.is_closed:
+            await stream_client.aclose()
+        await music_service.close_http_clients()
+
+
+app = FastAPI(title="Verve Music Production Backend", version="2.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -39,16 +64,6 @@ async def root_health() -> Dict[str, Any]:
     return {"status": "ok", "service": "Verve Music Backend", "version": "2.1.0"}
 
 
-@app.on_event("startup")
-def on_startup() -> None:
-    db.init_db()
-
-
-@app.on_event("shutdown")
-async def on_shutdown() -> None:
-    await stream_client.aclose()
-
-
 class PrefetchBody(BaseModel):
     videoIds: List[str]
 
@@ -64,8 +79,11 @@ async def health() -> Dict[str, Any]:
     return {
         "status": "ok",
         "brand": "Verve",
-        "engine": "fastapi+ytmusicapi+yt-dlp",
-        "auth": "jwt+mobile-otp+supabase-ready",
+        "version": "2.3.0",
+        "engine": "fastapi+ytmusicapi+saavn+langgraph",
+        "storage": db.storage_backend(),
+        "agents": ["History Search", "New Released One", "Playlist Builder"],
+        "auth": "jwt+email+supabase-ready",
     }
 
 
@@ -123,13 +141,42 @@ def login_user(body: LoginBody) -> Dict[str, Any]:
 
 
 @app.post("/api/auth/otp/send")
-def send_mobile_otp(_body: OtpSendBody) -> Dict[str, Any]:
-    raise HTTPException(status_code=410, detail="Mobile OTP is disabled. Sign in with Email & Password or Email Code.")
+def send_mobile_otp(body: OtpSendBody) -> Dict[str, Any]:
+    phone = body.phone.strip()
+    if len(phone) < 8:
+        raise HTTPException(status_code=400, detail="Enter a valid mobile number with country code (e.g. +91...)")
+    code = f"{secrets.randbelow(900000) + 100000}"
+    db.store_otp(phone, code, ttl_seconds=300)
+    return {
+        "ok": True,
+        "message": f"OTP generated for {phone}",
+        "dev_otp": code,  # Shown in test/demo UI when no paid SMS gateway is attached
+    }
 
 
 @app.post("/api/auth/otp/verify")
-def verify_mobile_otp(_body: OtpVerifyBody) -> Dict[str, Any]:
-    raise HTTPException(status_code=410, detail="Mobile OTP is disabled. Sign in with Email & Password or Email Code.")
+def verify_mobile_otp(body: OtpVerifyBody) -> Dict[str, Any]:
+    phone = body.phone.strip()
+    if not db.verify_otp(phone, body.code):
+        raise HTTPException(status_code=401, detail="Invalid or expired OTP code")
+    user = db.get_user_by_phone(phone)
+    if not user:
+        user = db.create_user(
+            username=None,
+            password_hash=None,
+            phone=phone,
+            display_name=body.displayName or f"Listener {phone[-4:]}",
+            provider="phone-otp",
+        )
+    token = auth.create_access_token(user["id"], user.get("display_name") or phone, "phone-otp")
+    safe_user = {
+        "id": user["id"],
+        "username": user.get("username"),
+        "phone": user.get("phone"),
+        "display_name": user.get("display_name"),
+        "provider": "phone-otp",
+    }
+    return {"access_token": token, "token_type": "bearer", "user": safe_user}
 
 
 @app.get("/api/auth/me")
@@ -195,45 +242,100 @@ async def track_lyrics(video_id: str, title: str = "", artist: str = "") -> Dict
     return {"lines": lines}
 
 
+def _build_upstream_headers(info: Dict[str, Any], range_header: Optional[str]) -> Dict[str, str]:
+    src = info.get("headers") or {}
+    req_headers: Dict[str, str] = {
+        "User-Agent": src.get("User-Agent", "Mozilla/5.0"),
+    }
+    for key in ("Accept", "Accept-Language", "Referer", "Origin"):
+        if src.get(key):
+            req_headers[key] = str(src[key])
+    if range_header:
+        req_headers["Range"] = range_header
+    return req_headers
+
+
 @app.get("/api/stream/{video_id}")
-async def stream_audio(video_id: str, request: Request, title: str = "", artist: str = ""):
-    info = await music_service.resolve_stream_info(video_id, title=title, artist=artist)
+async def stream_audio(video_id: str, request: Request, title: str = "", artist: str = "", quality: str = "auto"):
+    info = await music_service.resolve_stream_info(video_id, title=title, artist=artist, quality=quality)
     if not info:
         err = music_service.get_last_stream_error(video_id)
         raise HTTPException(status_code=404, detail=f"Audio stream unavailable: {err}" if err else "Audio stream unavailable")
 
     range_header = request.headers.get("range")
-    req_headers: Dict[str, str] = {
-        "User-Agent": info["headers"].get("User-Agent", "Mozilla/5.0"),
-    }
-    if range_header:
-        req_headers["Range"] = range_header
+    upstream_resp: Optional[httpx.Response] = None
+    last_status = 502
 
-    upstream_req = stream_client.build_request("GET", info["url"], headers=req_headers)
-    upstream_resp = await stream_client.send(upstream_req, stream=True)
+    async def _open_upstream(stream_info: Dict[str, Any]) -> Optional[httpx.Response]:
+        nonlocal last_status
+        req_headers = _build_upstream_headers(stream_info, range_header)
+        client = _get_stream_client()
+        try:
+            req = client.build_request("GET", stream_info["url"], headers=req_headers)
+            resp = await client.send(req, stream=True)
+            last_status = resp.status_code
+            return resp
+        except httpx.HTTPError:
+            last_status = 502
+            return None
 
-    if upstream_resp.status_code in (403, 410):
-        await upstream_resp.aclose()
-        info = await music_service.resolve_stream_info(video_id, force_refresh=True)
-        if not info:
-            raise HTTPException(status_code=502, detail="Failed to refresh audio stream")
-        upstream_req = stream_client.build_request("GET", info["url"], headers=req_headers)
-        upstream_resp = await stream_client.send(upstream_req, stream=True)
+    upstream_resp = await _open_upstream(info)
 
-    if upstream_resp.status_code >= 400:
-        await upstream_resp.aclose()
-        raise HTTPException(status_code=502, detail=f"Upstream audio error {upstream_resp.status_code}")
+    # 1. If cached/initial stream returns 403/410 or transport error, force refresh stream URL
+    if upstream_resp is None or upstream_resp.status_code in (403, 410) or upstream_resp.status_code >= 400:
+        if upstream_resp is not None:
+            await upstream_resp.aclose()
+            upstream_resp = None
+        music_service.invalidate_stream_cache(video_id, quality)
+        refreshed = await music_service.resolve_stream_info(
+            video_id, force_refresh=True, title=title, artist=artist, quality=quality
+        )
+        if refreshed and refreshed.get("url") != info.get("url"):
+            info = refreshed
+            upstream_resp = await _open_upstream(info)
+
+    # 2. If YouTube upstream still rejects/errors (e.g. 403/410/timeout), fall back to full-length JioSaavn AAC/MP4
+    if upstream_resp is None or upstream_resp.status_code >= 400:
+        if upstream_resp is not None:
+            await upstream_resp.aclose()
+            upstream_resp = None
+        music_service.invalidate_stream_cache(video_id, quality)
+        saavn_info = await music_service.resolve_stream_info(
+            video_id,
+            force_refresh=True,
+            title=title,
+            artist=artist,
+            quality=quality,
+            allow_ytdlp=False,
+        )
+        if saavn_info:
+            info = saavn_info
+            upstream_resp = await _open_upstream(info)
+
+    if upstream_resp is None or upstream_resp.status_code >= 400:
+        if upstream_resp is not None:
+            await upstream_resp.aclose()
+        raise HTTPException(status_code=502, detail=f"Upstream audio error {last_status}")
 
     resp_headers: Dict[str, str] = {
         "Accept-Ranges": "bytes",
         "Cache-Control": "public, max-age=3600",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Expose-Headers": "Accept-Ranges, Content-Range, Content-Length, Content-Type",
     }
     for h in ("content-type", "content-length", "content-range"):
         val = upstream_resp.headers.get(h)
         if val:
             resp_headers[h.title()] = val
-    if "Content-Type" not in resp_headers:
-        resp_headers["Content-Type"] = "audio/mp4" if info["ext"] == "m4a" else "audio/webm"
+    raw_ct = (resp_headers.get("Content-Type") or "").lower()
+    ext = str(info.get("ext") or "m4a").lower()
+    if (
+        not raw_ct
+        or raw_ct.startswith("audio/x-m4p")
+        or raw_ct == "application/octet-stream"
+        or raw_ct.startswith("video/")
+    ):
+        resp_headers["Content-Type"] = "audio/mp4" if ext in ("m4a", "mp4") else "audio/webm"
 
     async def body_iterator():
         try:
@@ -353,3 +455,18 @@ def clear_recent(request: Request) -> Dict[str, bool]:
     uid = auth.get_current_user_id(request)
     db.clear_recent_searches(uid)
     return {"ok": True}
+
+
+try:
+    from app.import_sync_router import router as import_sync_router
+
+    app.include_router(import_sync_router)
+except Exception as exc:
+    print(f"[verve-import-sync] optional router skipped: {exc}")
+
+try:
+    from app.agents.router import router as ai_prototype_router
+
+    app.include_router(ai_prototype_router)
+except Exception as exc:
+    print(f"[verve-ai-prototype] optional router skipped: {exc}")

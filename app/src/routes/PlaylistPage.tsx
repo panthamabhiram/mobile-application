@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Check, Edit3, Pause, Play, Plus, Search, Shuffle, Trash2 } from 'lucide-react';
+import { ViewModeToggle } from '../components/cards/EntityCard';
 import { TracklistGrid } from '../components/tracklist/TracklistGrid';
 import { getAllKnownTracks, getAnyPlaylist, getAnyTrack, lookupPlaylistDetail, searchLiveMusic } from '../services/MusicApiService';
 import { useLibraryStore } from '../store/useLibraryStore';
@@ -175,7 +176,7 @@ export const PlaylistPage: React.FC = () => {
               }}
             >
               {isSaved ? (
-                <span style={{ width: 26, height: 26, borderRadius: '50%', background: '#1ed760', color: '#000', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--verve-cta-bg, #f4f1ea)', color: '#0b0b0d', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Check size={15} strokeWidth={3} />
                 </span>
               ) : (
@@ -206,15 +207,18 @@ export const PlaylistPage: React.FC = () => {
           )}
         </div>
 
-        {/* Inline Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 4, padding: '6px 10px' }}>
-          <Search size={15} color="var(--text-subdued)" />
-          <input
-            value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Filter in playlist"
-            style={{ background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: 13, width: 150 }}
-          />
+        {/* Inline Filter & View Switcher */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <ViewModeToggle />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.08)', borderRadius: 4, padding: '6px 10px' }}>
+            <Search size={15} color="var(--text-subdued)" />
+            <input
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              placeholder="Filter in playlist"
+              style={{ background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: 13, width: 150 }}
+            />
+          </div>
         </div>
       </div>
 

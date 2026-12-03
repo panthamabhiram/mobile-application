@@ -1,5 +1,4 @@
 import React, { useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   AudioWaveform,
   Check,
@@ -28,8 +27,6 @@ import { useUIStore } from '../../store/useUIStore';
 import { formatDuration } from '../../utils/artwork';
 
 export const NowPlayingBar: React.FC = () => {
-  const navigate = useNavigate();
-
   const currentTrackId = usePlayerStore((s) => s.currentTrackId);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const positionMs = usePlayerStore((s) => s.positionMs);
@@ -53,10 +50,11 @@ export const NowPlayingBar: React.FC = () => {
 
   const rightPanelMode = useUIStore((s) => s.rightPanelMode);
   const toggleRightPanel = useUIStore((s) => s.toggleRightPanel);
-  const setFullscreen = useUIStore((s) => s.setFullscreen);
+  const isFullscreen = useUIStore((s) => s.isFullscreen);
+  const fullscreenTab = useUIStore((s) => s.fullscreenTab);
+  const openPlayerPopup = useUIStore((s) => s.openPlayerPopup);
   const showToast = useUIStore((s) => s.showToast);
   const spatialEnabled = useAudioProfileStore((s) => s.enabled);
-  const activeStreamInfo = useAudioProfileStore((s) => s.activeStreamInfo);
 
   const progressRef = useRef<HTMLDivElement>(null);
   const volumeRef = useRef<HTMLDivElement>(null);
@@ -67,6 +65,7 @@ export const NowPlayingBar: React.FC = () => {
   const effectiveVolPct = muted ? 0 : Math.round(volume * 100);
 
   const handleSeekClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (!progressRef.current || !durationMs) return;
     const rect = progressRef.current.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -74,6 +73,7 @@ export const NowPlayingBar: React.FC = () => {
   };
 
   const handleVolumeClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (!volumeRef.current) return;
     const rect = volumeRef.current.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -86,22 +86,26 @@ export const NowPlayingBar: React.FC = () => {
     <footer
       className="now-playing-bar"
       data-testid="now-playing-bar"
+      onClick={() => {
+        if (track) openPlayerPopup('player');
+      }}
       style={
         track
           ? {
-              background: `linear-gradient(105deg, ${track.accentColor}44 0%, rgba(16, 20, 26, 0.56) 46%, rgba(12, 16, 22, 0.62) 100%)`,
+              cursor: 'pointer',
+              background: `linear-gradient(105deg, ${track.accentColor}2e 0%, rgba(16, 16, 19, 0.72) 46%, rgba(11, 11, 13, 0.8) 100%)`,
             }
           : undefined
       }
     >
       {/* Left: Track Info */}
       <div
-        style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}
-        onClick={() => {
-          if (track && window.innerWidth <= 767) {
-            setFullscreen(true);
-          }
+        style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, cursor: track ? 'pointer' : 'default' }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (track) openPlayerPopup('player');
         }}
+        title={track ? 'Open Now Playing & Lyrics pop-up' : undefined}
       >
         {track && (
           <>
@@ -109,11 +113,6 @@ export const NowPlayingBar: React.FC = () => {
               src={track.images[0]?.url}
               alt={track.name}
               referrerPolicy="no-referrer"
-              onClick={(e) => {
-                if (window.innerWidth <= 767) return;
-                e.stopPropagation();
-                navigate(`/album/${track.albumId}`);
-              }}
               className="npb-cover-img"
               style={{
                 width: 56,
@@ -126,18 +125,11 @@ export const NowPlayingBar: React.FC = () => {
               }}
             />
             <div style={{ minWidth: 0, flex: 1 }}>
-              <button
-                onClick={(e) => {
-                  if (window.innerWidth <= 767) return;
-                  e.stopPropagation();
-                  navigate(`/track/${track.id}`);
-                }}
+              <div
                 style={{
                   fontSize: 14,
                   fontWeight: 600,
                   color: '#fff',
-                  display: 'block',
-                  width: '100%',
                   maxWidth: 190,
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -146,7 +138,7 @@ export const NowPlayingBar: React.FC = () => {
                 }}
               >
                 {track.name}
-              </button>
+              </div>
               <div
                 style={{
                   fontSize: 12,
@@ -157,46 +149,15 @@ export const NowPlayingBar: React.FC = () => {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {track.artists.map((a, idx) => (
-                  <React.Fragment key={a.id}>
-                    {idx > 0 && ', '}
-                    <button
-                      onClick={(e) => {
-                        if (window.innerWidth <= 767) return;
-                        e.stopPropagation();
-                        navigate(`/artist/${a.id}`);
-                      }}
-                      style={{ color: 'inherit' }}
-                    >
-                      {a.name}
-                    </button>
-                  </React.Fragment>
-                ))}
-                <span
-                  className="npb-mobile-quality"
-                  style={{
-                    display: 'none',
-                    marginLeft: 6,
-                    fontSize: 10,
-                    fontWeight: 700,
-                    color: '#00e5ff',
-                    letterSpacing: '0.03em',
-                  }}
-                >
-                  •{' '}
-                  {activeStreamInfo.isLossless
-                    ? activeStreamInfo.codec
-                    : activeStreamInfo.isPreview
-                    ? '30s'
-                    : `${activeStreamInfo.bitrateKbps || 320}K`}
-                </span>
+                {track.artists.map((a) => a.name).join(', ')}
               </div>
             </div>
             <button
               className="encore-icon-btn"
               aria-label={isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
               title={isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 const added = toggleLikeTrack(track.id);
                 showToast(added ? 'Added to Liked Songs' : 'Removed from Liked Songs');
               }}
@@ -207,8 +168,8 @@ export const NowPlayingBar: React.FC = () => {
                     width: 18,
                     height: 18,
                     borderRadius: '50%',
-                    backgroundColor: '#1ed760',
-                    color: '#000',
+                    backgroundColor: 'var(--verve-rose, #e35d6a)',
+                    color: '#ffffff',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -243,17 +204,31 @@ export const NowPlayingBar: React.FC = () => {
             className={`encore-icon-btn hide-on-mobile ${shuffle ? 'active active-dot' : ''}`}
             aria-label="Enable shuffle"
             title="Shuffle"
-            onClick={toggleShuffle}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleShuffle();
+            }}
           >
             <Shuffle size={16} />
           </button>
 
-          <button className="encore-icon-btn hide-on-mobile" aria-label="Previous" title="Previous" onClick={previous}>
+          <button
+            className="encore-icon-btn hide-on-mobile"
+            aria-label="Previous"
+            title="Previous"
+            onClick={(e) => {
+              e.stopPropagation();
+              previous();
+            }}
+          >
             <SkipBack size={18} fill="currentColor" />
           </button>
 
           <button
-            onClick={togglePlay}
+            onClick={(e) => {
+              e.stopPropagation();
+              togglePlay();
+            }}
             aria-label={isPlaying ? 'Pause' : 'Play'}
             title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
             style={{
@@ -271,7 +246,15 @@ export const NowPlayingBar: React.FC = () => {
             {isPlaying ? <Pause size={17} fill="#000" /> : <Play size={17} fill="#000" style={{ marginLeft: 2 }} />}
           </button>
 
-          <button className="encore-icon-btn" aria-label="Next" title="Next" onClick={() => next(false)}>
+          <button
+            className="encore-icon-btn"
+            aria-label="Next"
+            title="Next"
+            onClick={(e) => {
+              e.stopPropagation();
+              next(false);
+            }}
+          >
             <SkipForward size={18} fill="currentColor" />
           </button>
 
@@ -279,7 +262,10 @@ export const NowPlayingBar: React.FC = () => {
             className={`encore-icon-btn hide-on-mobile ${repeatMode !== 'off' ? 'active active-dot' : ''}`}
             aria-label="Repeat"
             title={`Repeat: ${repeatMode}`}
-            onClick={cycleRepeat}
+            onClick={(e) => {
+              e.stopPropagation();
+              cycleRepeat();
+            }}
           >
             {repeatMode === 'track' ? <Repeat1 size={17} /> : <Repeat size={17} />}
           </button>
@@ -331,42 +317,15 @@ export const NowPlayingBar: React.FC = () => {
       </div>
 
       {/* Right: Utility & Volume */}
-      <div className="hide-on-mobile" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
-        <button
-          onClick={() => toggleRightPanel('spatial')}
-          title={`${activeStreamInfo.sourceLabel} • Click to change quality or load FLAC/WAV`}
-          aria-label="Audio Quality and DSP Settings"
-          style={{
-            fontSize: 10.5,
-            fontWeight: 800,
-            padding: '3px 8px',
-            borderRadius: 999,
-            border: activeStreamInfo.isLossless
-              ? '1px solid rgba(16,185,129,0.55)'
-              : '1px solid rgba(255,255,255,0.16)',
-            backgroundColor: activeStreamInfo.isLossless
-              ? 'rgba(16,185,129,0.18)'
-              : 'rgba(255,255,255,0.06)',
-            color: activeStreamInfo.isLossless
-              ? '#34d399'
-              : activeStreamInfo.isPreview
-              ? '#fbbf24'
-              : '#e5e7eb',
-            marginRight: 4,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {activeStreamInfo.isLossless
-            ? activeStreamInfo.codec
-            : activeStreamInfo.isPreview
-            ? '30s Preview'
-            : `${activeStreamInfo.bitrateKbps || 320}k AAC`}
-        </button>
-
+      <div
+        className="hide-on-mobile"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           className={`encore-icon-btn ${rightPanelMode === 'spatial' ? 'active active-dot' : spatialEnabled ? 'active' : ''}`}
-          aria-label="Spatial Audio Studio"
-          title={spatialEnabled ? 'Spatial Atmos 3D DSP (Active)' : 'Spatial Audio Studio'}
+          aria-label="Sound Studio"
+          title={spatialEnabled ? 'Sound Studio (3D Active)' : 'Sound Studio'}
           onClick={() => toggleRightPanel('spatial')}
         >
           <AudioWaveform size={17} />
@@ -382,10 +341,10 @@ export const NowPlayingBar: React.FC = () => {
         </button>
 
         <button
-          className={`encore-icon-btn ${window.location.pathname === '/lyrics' ? 'active active-dot' : ''}`}
-          aria-label="Lyrics"
+          className={`encore-icon-btn ${isFullscreen && fullscreenTab === 'lyrics' ? 'active active-dot' : ''}`}
+          aria-label="Lyrics Pop-up"
           title="Lyrics"
-          onClick={() => navigate('/lyrics')}
+          onClick={() => openPlayerPopup('lyrics')}
         >
           <Mic2 size={17} />
         </button>
@@ -437,9 +396,9 @@ export const NowPlayingBar: React.FC = () => {
 
         <button
           className="encore-icon-btn"
-          aria-label="Full screen"
-          title="Full screen"
-          onClick={() => setFullscreen(true)}
+          aria-label="Open player pop-up"
+          title="Expand player"
+          onClick={() => openPlayerPopup('player')}
         >
           <Maximize2 size={16} />
         </button>

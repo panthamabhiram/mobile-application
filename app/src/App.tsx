@@ -18,6 +18,8 @@ import {
   WhatsNewPage,
 } from './routes/ExtraPages';
 import { HomePage } from './routes/HomePage';
+import { ExploreFeedPage } from './routes/ExploreFeedPage';
+import { ImportMusicPage } from './routes/ImportMusicPage';
 import { PlaylistPage } from './routes/PlaylistPage';
 import { SearchPage } from './routes/SearchPage';
 import { getAnyTrack } from './services/MusicApiService';
@@ -44,7 +46,7 @@ const ShellContent: React.FC = () => {
   const glassElevation = useUIStore((s) => s.glassElevation);
   const glassLegibility = useUIStore((s) => s.glassLegibility);
   const shellRef = useRef<HTMLDivElement>(null);
-  const ambientAccent = (currentTrackId ? getAnyTrack(currentTrackId)?.accentColor : null) || '#10b981';
+  const ambientAccent = (currentTrackId ? getAnyTrack(currentTrackId)?.accentColor : null) || '#8c6633';
 
   // Real-time 60fps pointer & touch specular refraction tracking for Liquid Glass surfaces
   useEffect(() => {
@@ -162,11 +164,24 @@ const ShellContent: React.FC = () => {
       <LeftSidebar />
 
       <main className="main-view-panel panel-surface" id="main-view" tabIndex={-1}>
-        <div ref={scrollRef} className="spotify-scroll" style={{ flex: 1 }}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/home" element={<HomePage />} />
-            <Route path="/search" element={<SearchPage />} />
+        <div
+          ref={scrollRef}
+          className="spotify-scroll"
+          style={{
+            flex: 1,
+            overflowY: location.pathname === '/explore' ? 'hidden' : 'auto',
+          }}
+        >
+          <div
+            key={location.pathname.startsWith('/search') ? '/search' : location.pathname}
+            className="route-transition-pane"
+            style={{ height: location.pathname === '/explore' ? '100%' : 'auto', minHeight: '100%' }}
+          >
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/explore" element={<ExploreFeedPage />} />
+              <Route path="/search" element={<SearchPage />} />
             <Route path="/search/:query" element={<SearchPage />} />
             <Route path="/search/:query/:category" element={<SearchPage />} />
             <Route path="/playlist/:playlistId" element={<PlaylistPage />} />
@@ -178,10 +193,12 @@ const ShellContent: React.FC = () => {
             <Route path="/genre/:viewId" element={<GenrePage />} />
             <Route path="/lyrics" element={<LyricsPage />} />
             <Route path="/preferences" element={<PreferencesPage />} />
+            <Route path="/import" element={<ImportMusicPage />} />
             <Route path="/user/:username" element={<ProfilePage />} />
-            <Route path="/content-feed" element={<WhatsNewPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+              <Route path="/content-feed" element={<WhatsNewPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </div>
       </main>
 

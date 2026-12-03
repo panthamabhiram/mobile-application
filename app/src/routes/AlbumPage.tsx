@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Check, Pause, Play, Plus } from 'lucide-react';
-import { EntityCard, ShelfCarousel } from '../components/cards/EntityCard';
+import { ViewModeToggle } from '../components/cards/EntityCard';
 import { TracklistGrid } from '../components/tracklist/TracklistGrid';
-import { DEMO_ALBUMS } from '../data/demoCatalog';
 import { getAnyAlbum, getAnyTrack, lookupAlbumDetail } from '../services/MusicApiService';
 import { useLibraryStore } from '../store/useLibraryStore';
 import { usePlayerStore } from '../store/usePlayerStore';
@@ -38,16 +37,14 @@ export const AlbumPage: React.FC = () => {
       setAlbum(cached);
       setTracks(cached.trackIds.map((id) => getAnyTrack(id)).filter((t): t is TrackObject => Boolean(t)));
     }
-    if (!albumId.startsWith('alb-')) {
-      setLoading(true);
-      void lookupAlbumDetail(albumId).then((res) => {
-        if (res) {
-          setAlbum(res.album);
-          setTracks(res.tracks);
-        }
-        setLoading(false);
-      });
-    }
+    setLoading(true);
+    void lookupAlbumDetail(albumId).then((res) => {
+      if (res) {
+        setAlbum(res.album);
+        setTracks(res.tracks);
+      }
+      setLoading(false);
+    });
   }, [albumId]);
 
   if (!album) {
@@ -66,7 +63,6 @@ export const AlbumPage: React.FC = () => {
   const totalMs = tracks.reduce((s, t) => s + t.duration_ms, 0);
   const isContextPlaying = isPlaying && currentContextUri === album.uri;
   const isSaved = savedAlbumIds.includes(album.id);
-  const otherAlbums = DEMO_ALBUMS.filter((a) => a.id !== album.id);
 
   return (
     <div style={{ paddingBottom: 48 }}>
@@ -118,7 +114,7 @@ export const AlbumPage: React.FC = () => {
           aria-label="Save album"
         >
           {isSaved ? (
-            <span style={{ width: 26, height: 26, borderRadius: '50%', background: '#1ed760', color: '#000', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: 26, height: 26, borderRadius: '50%', background: 'var(--verve-cta-bg, #f4f1ea)', color: '#0b0b0d', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
               <Check size={15} strokeWidth={3} />
             </span>
           ) : (
@@ -126,6 +122,9 @@ export const AlbumPage: React.FC = () => {
           )}
         </button>
         {loading && <span style={{ fontSize: 13, color: 'var(--text-subdued)' }}>Loading full tracklist...</span>}
+        <div style={{ marginLeft: 'auto' }}>
+          <ViewModeToggle />
+        </div>
       </div>
 
       <div style={{ padding: '0 8px 28px' }}>
@@ -136,20 +135,6 @@ export const AlbumPage: React.FC = () => {
         <div>{album.release_date}</div>
         <div>{album.copyright}</div>
       </div>
-
-      <ShelfCarousel title="More albums to explore">
-        {otherAlbums.map((a) => (
-          <EntityCard
-            key={a.id}
-            title={a.name}
-            subtitle={`${a.release_date.slice(0, 4)} • ${a.artists.map((x) => x.name).join(', ')}`}
-            imageUrl={a.images[0]?.url || ''}
-            contextUri={a.uri}
-            onClick={() => navigate(`/album/${a.id}`)}
-            onPlayClick={() => playContext(a.trackIds, a.uri, a.name)}
-          />
-        ))}
-      </ShelfCarousel>
     </div>
   );
 };

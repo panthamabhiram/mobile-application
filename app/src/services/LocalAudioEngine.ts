@@ -8,244 +8,6 @@ import {
   StreamQualityInfo,
 } from './SpatialAudioDSP';
 
-function midiToFreq(midi: number): number {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
-/**
- * Encodes a stereo AudioBuffer into a standard RIFF/WAV Blob so it can be played
- * natively via HTMLAudioElement (enabling instant seek, MediaSession, duration, etc.)
- * and routed through Web Audio API GainNode + AnalyserNode.
- */
-function audioBufferToWavBlob(buffer: AudioBuffer): Blob {
-  const numChannels = buffer.numberOfChannels;
-  const sampleRate = buffer.sampleRate;
-  const length = buffer.length;
-  const bytesPerSample = 2;
-  const blockAlign = numChannels * bytesPerSample;
-  const dataSize = length * blockAlign;
-  const arrayBuffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(arrayBuffer);
-
-  const writeStr = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
-  };
-
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, dataSize, true);
-
-  const left = buffer.getChannelData(0);
-  const right = numChannels > 1 ? buffer.getChannelData(1) : left;
-
-  let offset = 44;
-  for (let i = 0; i < length; i++) {
-    const l = Math.max(-1, Math.min(1, left[i]));
-    const r = Math.max(-1, Math.min(1, right[i]));
-    view.setInt16(offset, l < 0 ? l * 0x8000 : l * 0x7fff, true);
-    view.setInt16(offset + 2, r < 0 ? r * 0x8000 : r * 0x7fff, true);
-    offset += 4;
-  }
-
-  return new Blob([arrayBuffer], { type: 'audio/wav' });
-}
-
-/**
- * Renders a multi-instrument musical track (chords, bass, arpeggio/lead, drums)
- * offline using OfflineAudioContext in ~15-30ms.
- */
-async function renderTrackWavUrl(track: TrackObject): Promise<string> {
-  const sampleRate = 44100; // CD-quality 16-bit uncompressed PCM WAV
-  const durationSec = Math.max(10, track.duration_ms / 1000);
-  const totalSamples = Math.floor(sampleRate * durationSec);
-  const offline = new OfflineAudioContext(2, totalSamples, sampleRate);
-
-  const master = offline.createGain();
-  master.gain.value = 0.72;
-  master.connect(offline.destination);
-
-  const { bpm, chords, style } = track.synth;
-  const beatDur = 60 / bpm;
-  const barDur = beatDur * 4;
-  const numBars = Math.ceil(durationSec / barDur);
-
-  // Create shared short noise buffer for hi-hats / snare texture
-  const noiseBuffer = offline.createBuffer(1, Math.floor(sampleRate * 0.25), sampleRate);
-  const noiseData = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < noiseData.length; i++) {
-    noiseData[i] = Math.random() * 2 - 1;
-  }
-
-  for (let bar = 0; bar < numBars; bar++) {
-    const barStart = bar * barDur;
-    if (barStart >= durationSec) break;
-    const chord = chords[bar % chords.length];
-
-    // 1. Warm Chord Pad / Electric Piano
-    chord.forEach((midi, idx) => {
-      const osc = offline.createOscillator();
-      const filter = offline.createBiquadFilter();
-      const gain = offline.createGain();
-
-      osc.type = style === 'synthwave' || style === 'house' ? 'sawtooth' : style === 'rock' ? 'square' : 'triangle';
-      osc.frequency.value = midiToFreq(midi);
-      osc.detune.value = idx % 2 === 0 ? -4 : 4;
-
-      filter.type = 'lowpass';
-      filter.frequency.value = style === 'lofi' || style === 'jazz' ? 900 : style === 'ambient' ? 1100 : 1850;
-
-      const chordGain = style === 'rock' ? 0.06 : 0.095;
-      gain.gain.setValueAtTime(0.001, barStart);
-      gain.gain.linearRampToValueAtTime(chordGain, barStart + (style === 'ambient' ? 0.45 : 0.05));
-      gain.gain.exponentialRampToValueAtTime(0.004, Math.min(durationSec, barStart + barDur));
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(master);
-      osc.start(barStart);
-      osc.stop(Math.min(durationSec, barStart + barDur + 0.05));
-    });
-
-    // 2. Bassline (root note pattern)
-    const bassSteps = style === 'house' || style === 'synthwave' ? 8 : 4;
-    const bassStepDur = barDur / bassSteps;
-    for (let s = 0; s < bassSteps; s++) {
-      const t = barStart + s * bassStepDur;
-      if (t >= durationSec) break;
-      const osc = offline.createOscillator();
-      const filter = offline.createBiquadFilter();
-      const gain = offline.createGain();
-
-      osc.type = style === 'lofi' || style === 'jazz' || style === 'acoustic' ? 'sine' : 'triangle';
-      const octaveShift = style === 'house' && s % 2 === 1 ? -12 : -24;
-      osc.frequency.value = midiToFreq(chord[0] + octaveShift);
-
-      filter.type = 'lowpass';
-      filter.frequency.value = 380;
-
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(0.24, t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.008, Math.min(durationSec, t + bassStepDur * 0.9));
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(master);
-      osc.start(t);
-      osc.stop(Math.min(durationSec, t + bassStepDur));
-    }
-
-    // 3. Melodic Arpeggio / Pluck Lead
-    const arpSteps = style === 'ambient' ? 4 : 8;
-    const arpDur = barDur / arpSteps;
-    for (let a = 0; a < arpSteps; a++) {
-      const t = barStart + a * arpDur;
-      if (t >= durationSec) break;
-      // Skip occasional step for human groove
-      if ((bar + a) % 5 === 4 && style !== 'synthwave') continue;
-
-      const noteMidi = chord[(a + bar) % chord.length] + 12;
-      const osc = offline.createOscillator();
-      const gain = offline.createGain();
-      const pan = offline.createStereoPanner();
-
-      osc.type = style === 'synthwave' ? 'triangle' : 'sine';
-      osc.frequency.value = midiToFreq(noteMidi);
-      pan.pan.value = Math.sin(a * 0.9) * 0.45;
-
-      gain.gain.setValueAtTime(0.001, t);
-      gain.gain.linearRampToValueAtTime(0.11, t + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, Math.min(durationSec, t + arpDur * 0.85));
-
-      osc.connect(gain);
-      gain.connect(pan);
-      pan.connect(master);
-      osc.start(t);
-      osc.stop(Math.min(durationSec, t + arpDur));
-    }
-
-    // 4. Percussion (Kick + Hat) for rhythmic genres
-    if (style !== 'ambient') {
-      for (let beat = 0; beat < 4; beat++) {
-        const t = barStart + beat * beatDur;
-        if (t >= durationSec) break;
-
-        // Kick on 0, 2 (or all 4 for house/synthwave)
-        if (beat === 0 || beat === 2 || style === 'house' || style === 'synthwave') {
-          const kickOsc = offline.createOscillator();
-          const kickGain = offline.createGain();
-          kickOsc.type = 'sine';
-          kickOsc.frequency.setValueAtTime(128, t);
-          kickOsc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
-
-          kickGain.gain.setValueAtTime(0.32, t);
-          kickGain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-
-          kickOsc.connect(kickGain);
-          kickGain.connect(master);
-          kickOsc.start(t);
-          kickOsc.stop(Math.min(durationSec, t + 0.24));
-        }
-
-        // Snare / Clap on 1 and 3
-        if (beat === 1 || beat === 3) {
-          const noise = offline.createBufferSource();
-          noise.buffer = noiseBuffer;
-          const hp = offline.createBiquadFilter();
-          hp.type = 'bandpass';
-          hp.frequency.value = 1600;
-          const ng = offline.createGain();
-          ng.gain.setValueAtTime(style === 'lofi' ? 0.06 : 0.12, t);
-          ng.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-          noise.connect(hp);
-          hp.connect(ng);
-          ng.connect(master);
-          noise.start(t);
-          noise.stop(Math.min(durationSec, t + 0.15));
-        }
-
-        // Off-beat Hi-Hat
-        const hatTime = t + beatDur * 0.5;
-        if (hatTime < durationSec) {
-          const hat = offline.createBufferSource();
-          hat.buffer = noiseBuffer;
-          const hp = offline.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.value = 5500;
-          const hg = offline.createGain();
-          hg.gain.setValueAtTime(0.045, hatTime);
-          hg.gain.exponentialRampToValueAtTime(0.001, hatTime + 0.06);
-          hat.connect(hp);
-          hp.connect(hg);
-          hg.connect(master);
-          hat.start(hatTime);
-          hat.stop(Math.min(durationSec, hatTime + 0.07));
-        }
-      }
-    }
-  }
-
-  // Smooth fade-out at end
-  const fadeStart = Math.max(0, durationSec - 1.5);
-  master.gain.setValueAtTime(0.72, fadeStart);
-  master.gain.linearRampToValueAtTime(0.0, durationSec);
-
-  const rendered = await offline.startRendering();
-  const blob = audioBufferToWavBlob(rendered);
-  return URL.createObjectURL(blob);
-}
-
 type EngineCallbacks = {
   onTimeUpdate: (positionMs: number, durationMs: number) => void;
   onEnded: () => void;
@@ -383,54 +145,9 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
   return null;
 }
 
-async function fetchItunesDirectFallback(track: TrackObject, mode: AudioQualityMode): Promise<ResolvedStream | null> {
-  const fullStream = await fetchSaavnFullSongUrl(track, mode);
-  if (fullStream) return fullStream;
-
-  const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
-  const cleanedTitle = cleanSearchTitle(track.name);
-  const queries = [
-    `${track.name} ${artist}`.trim(),
-    `${cleanedTitle} ${artist}`.trim(),
-    cleanedTitle,
-  ].filter((q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx);
-
-  for (const country of ['IN', 'US']) {
-    for (const term of queries) {
-      try {
-        const res = await fetch(
-          `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&country=${country}&media=music&entity=song&limit=1`
-        );
-        if (!res.ok) continue;
-        const data = (await res.json()) as { results?: Array<{ previewUrl?: string }> };
-        const previewUrl = data.results?.[0]?.previewUrl;
-        if (!previewUrl) continue;
-
-        let resolvedUrl = previewUrl;
-        try {
-          const audioRes = await fetch(previewUrl);
-          if (audioRes.ok) {
-            const buf = await audioRes.arrayBuffer();
-            resolvedUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/mp4' }));
-          }
-        } catch {
-          // fallback to direct CDN URL
-        }
-        return {
-          url: resolvedUrl,
-          codec: 'AAC Preview',
-          bitrateKbps: 256,
-          sampleRateHz: 44100,
-          isLossless: false,
-          isPreview: true,
-          sourceLabel: 'iTunes 30s Preview (256k)',
-        };
-      } catch {
-        // try next query
-      }
-    }
-  }
-  return null;
+async function fetchFullSongFallback(track: TrackObject, mode: AudioQualityMode): Promise<ResolvedStream | null> {
+  // Always resolve full-length songs (JioSaavn full AAC/MP4); never cap playback with 30s previews.
+  return fetchSaavnFullSongUrl(track, mode);
 }
 
 function isAndroidWebViewOrMobile(): boolean {
@@ -451,7 +168,6 @@ class LocalAudioEngine {
   private gainNode: GainNode | null = null;
   private analyserNode: AnalyserNode | null = null;
   private useNativePipeline = isAndroidWebViewOrMobile();
-  private blobUrlCache = new Map<string, string>();
   private fallbackCache = new Map<string, ResolvedStream>();
   private fallbackPromises = new Map<string, Promise<ResolvedStream | null>>();
   private fallbackAttempted = new Set<string>();
@@ -469,12 +185,12 @@ class LocalAudioEngine {
     eqBands: [...SOUND_PRESETS.original.eqBands],
   };
   private streamInfo: StreamQualityInfo = {
-    codec: 'PCM WAV',
-    bitrateKbps: 1411,
+    codec: 'Clear HD',
+    bitrateKbps: null,
     sampleRateHz: 44100,
-    isLossless: true,
+    isLossless: false,
     isPreview: false,
-    sourceLabel: 'Ready',
+    sourceLabel: 'Live Stream Ready',
     dspMode: isAndroidWebViewOrMobile() ? 'native-hardware' : 'bit-perfect',
   };
 
@@ -590,7 +306,7 @@ class LocalAudioEngine {
         if (entry.url.startsWith('blob:')) URL.revokeObjectURL(entry.url);
         this.fallbackCache.delete(key);
       }
-      if (this.currentTrack && this.currentTrack.source !== 'demo' && this.currentTrack.source !== 'local-lossless') {
+      if (this.currentTrack && this.currentTrack.source !== 'local-lossless') {
         this.fallbackAttempted.delete(this.currentTrack.id);
         void this.loadAndPlay(this.currentTrack);
       }
@@ -611,14 +327,6 @@ class LocalAudioEngine {
   }
 
   private trimCacheIfNeeded(): void {
-    if (this.blobUrlCache.size > 24) {
-      const oldestKey = this.blobUrlCache.keys().next().value;
-      if (oldestKey) {
-        const url = this.blobUrlCache.get(oldestKey);
-        if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
-        this.blobUrlCache.delete(oldestKey);
-      }
-    }
     if (this.fallbackCache.size > 40) {
       const oldestKey = this.fallbackCache.keys().next().value;
       if (oldestKey) {
@@ -635,7 +343,7 @@ class LocalAudioEngine {
     if (cached) return Promise.resolve(cached);
     const inflight = this.fallbackPromises.get(cacheKey);
     if (inflight) return inflight;
-    const p = fetchItunesDirectFallback(track, this.qualityMode).then((resolved) => {
+    const p = fetchFullSongFallback(track, this.qualityMode).then((resolved) => {
       if (resolved) {
         this.fallbackCache.set(cacheKey, resolved);
         this.trimCacheIfNeeded();
@@ -648,7 +356,7 @@ class LocalAudioEngine {
   }
 
   public warmNextTrack(track: TrackObject | undefined): void {
-    if (!track || track.source === 'demo' || track.source === 'local-lossless') return;
+    if (!track || track.source === 'local-lossless') return;
     void this.getOrFetchFallback(track).then((resolved) => {
       if (resolved && !resolved.url.startsWith('blob:')) {
         this.preloadEl.src = resolved.url;
@@ -662,25 +370,12 @@ class LocalAudioEngine {
     this.clearStallTimer();
 
     let resolved: ResolvedStream | undefined = this.fallbackCache.get(`${track.id}:${this.qualityMode}`);
-    if (!resolved && track.source !== 'demo' && track.source !== 'local-lossless') {
+    if (!resolved && track.source !== 'local-lossless') {
       resolved = (await this.getOrFetchFallback(track)) || undefined;
     }
     if (!resolved) {
-      let wavUrl = this.blobUrlCache.get(track.id);
-      if (!wavUrl) {
-        wavUrl = await renderTrackWavUrl(track);
-        this.blobUrlCache.set(track.id, wavUrl);
-        this.trimCacheIfNeeded();
-      }
-      resolved = {
-        url: wavUrl,
-        codec: 'PCM WAV',
-        bitrateKbps: 1411,
-        sampleRateHz: 44100,
-        isLossless: true,
-        isPreview: false,
-        sourceLabel: '44.1 kHz PCM WAV',
-      };
+      this.callbacks?.onPlayStateChange(false);
+      return;
     }
 
     if (this.currentTrackId !== track.id) return;
@@ -722,43 +417,37 @@ class LocalAudioEngine {
 
     const cacheKey = `${track.id}:${this.qualityMode}`;
     const cachedFallback = this.fallbackCache.get(cacheKey);
-    let url = cachedFallback?.url;
-    if (cachedFallback) {
+    const isApiStream = Boolean(track.previewUrl && track.previewUrl.startsWith('/api/stream/'));
+    let url = !isApiStream && cachedFallback && !cachedFallback.isPreview ? cachedFallback.url : undefined;
+    if (url && cachedFallback) {
       this.publishStreamInfo(cachedFallback);
     } else if (track.previewUrl) {
       const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
       const qParam = `&quality=${encodeURIComponent(this.qualityMode)}`;
-      const rawUrl = track.previewUrl.startsWith('/api/stream/')
-        ? `${track.previewUrl}?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}${qParam}`
-        : track.previewUrl;
-      url = apiUrl(rawUrl);
+      url = isApiStream
+        ? apiUrl(`${track.previewUrl}?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}${qParam}`)
+        : apiUrl(track.previewUrl);
       const tier = getEffectiveBitratePreference(this.qualityMode);
       const kbps = Number.parseInt(tier, 10) || 320;
       this.publishStreamInfo({
-        codec: 'AAC / Stream',
+        codec: 'Clear HD',
         bitrateKbps: kbps,
         sampleRateHz: 44100,
         isLossless: false,
         isPreview: false,
-        sourceLabel: `Streaming · ${kbps} kbps`,
+        sourceLabel: 'Full-Length Audio Stream',
       });
     }
 
     if (!url) {
-      url = this.blobUrlCache.get(track.id);
-      if (!url) {
-        url = await renderTrackWavUrl(track);
-        this.blobUrlCache.set(track.id, url);
-        this.trimCacheIfNeeded();
+      const resolved = await this.getOrFetchFallback(track);
+      if (resolved) {
+        url = resolved.url;
+        this.publishStreamInfo(resolved);
+      } else {
+        this.callbacks?.onPlayStateChange(false);
+        return;
       }
-      this.publishStreamInfo({
-        codec: 'PCM WAV',
-        bitrateKbps: 1411,
-        sampleRateHz: 44100,
-        isLossless: true,
-        isPreview: false,
-        sourceLabel: '44.1 kHz Lossless WAV',
-      });
     }
 
     if (this.currentTrackId !== track.id || this.audioEl.src !== url) {
@@ -768,14 +457,11 @@ class LocalAudioEngine {
       this.audioEl.currentTime = 0;
     }
 
-    if (!cachedFallback && track.source !== 'demo') {
-      void this.getOrFetchFallback(track);
-      this.stallTimer = window.setTimeout(() => {
-        if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
-          void this.playFallback(track);
-        }
-      }, 1500);
-    }
+    this.stallTimer = window.setTimeout(() => {
+      if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
+        void this.playFallback(track);
+      }
+    }, 9500);
 
     try {
       await this.audioEl.play();

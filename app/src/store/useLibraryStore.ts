@@ -1,10 +1,23 @@
 import { create } from 'zustand';
-import { DEMO_PLAYLISTS } from '../data/demoCatalog';
 import { apiUrl } from '../services/apiBase';
 import { getAnyAlbum, getAnyArtist, getAnyTrack, registerEntities } from '../services/MusicApiService';
 import { AlbumObject, ArtistObject, PlaylistObject, TrackObject } from '../types/spotify';
 import { makeCoverSvg } from '../utils/artwork';
 import { useAuthStore } from './useAuthStore';
+
+const LEGACY_DEMO_PLAYLIST_IDS = new Set([
+  'pl-todays-top-hits',
+  'pl-midnight-synthwave',
+  'pl-lofi-focus',
+  'pl-club-pulse',
+  'pl-discover-weekly',
+  'pl-late-night-jazz',
+]);
+
+function isDemoEntityId(id: string | undefined): boolean {
+  if (!id) return false;
+  return /^(trk|alb|art)-\d+$/.test(id) || LEGACY_DEMO_PLAYLIST_IDS.has(id);
+}
 
 function authHeaders(withJson = false): Record<string, string> {
   const token = useAuthStore.getState().token;
@@ -14,7 +27,8 @@ function authHeaders(withJson = false): Record<string, string> {
   return h;
 }
 
-const STORAGE_KEY = 'spotify-re-library-v2';
+const STORAGE_KEY = 'spotify-re-library-v3';
+const LEGACY_STORAGE_KEY = 'spotify-re-library-v2';
 
 interface PersistedLibrary {
   likedTrackIds: string[];
@@ -29,18 +43,50 @@ function loadInitial(): PersistedLibrary {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw) as PersistedLibrary;
+      const parsed = JSON.parse(raw) as PersistedLibrary;
+      return {
+        likedTrackIds: Array.isArray(parsed.likedTrackIds)
+          ? parsed.likedTrackIds.filter((id) => !isDemoEntityId(id))
+          : [],
+        savedAlbumIds: [],
+        followedArtistIds: [],
+        savedPlaylistIds: [],
+        playlists: Array.isArray(parsed.playlists)
+          ? parsed.playlists
+              .filter((p) => p && !isDemoEntityId(p.id))
+              .map((p) => ({
+                ...p,
+                trackIds: Array.isArray(p.trackIds) ? p.trackIds.filter((id) => !isDemoEntityId(id)) : [],
+              }))
+          : [],
+        recentSearches: Array.isArray(parsed.recentSearches) ? parsed.recentSearches : [],
+      };
+    }
+    const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as Partial<PersistedLibrary>;
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+      return {
+        likedTrackIds: Array.isArray(legacy.likedTrackIds)
+          ? legacy.likedTrackIds.filter((id) => !isDemoEntityId(id))
+          : [],
+        savedAlbumIds: [],
+        followedArtistIds: [],
+        savedPlaylistIds: [],
+        playlists: [],
+        recentSearches: Array.isArray(legacy.recentSearches) ? legacy.recentSearches : [],
+      };
     }
   } catch {
     // ignore storage parse error
   }
   return {
-    likedTrackIds: ['trk-1', 'trk-4', 'trk-7', 'trk-10'],
-    savedAlbumIds: ['alb-after-midnight', 'alb-glass-tides'],
-    followedArtistIds: ['art-neon-pulse', 'art-clara-vell'],
-    savedPlaylistIds: ['pl-todays-top-hits', 'pl-midnight-synthwave', 'pl-lofi-focus', 'pl-discover-weekly'],
-    playlists: DEMO_PLAYLISTS,
-    recentSearches: ['telugu latest songs', 'Anirudh Ravichander', 'Arijit Singh'],
+    likedTrackIds: [],
+    savedAlbumIds: [],
+    followedArtistIds: [],
+    savedPlaylistIds: [],
+    playlists: [],
+    recentSearches: [],
   };
 }
 
@@ -65,7 +111,7 @@ interface LibraryState extends PersistedLibrary {
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void;
   addRecentSearch: (q: string) => void;
   clearRecentSearches: () => void;
-  resetDemoLibrary: () => void;
+  mergeImportedTracks: (likedIds: string[], createdPlaylists?: PlaylistObject[]) => void;
 }
 
 export const useLibraryStore = create<LibraryState>((set, get) => {
@@ -99,25 +145,28 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       };
 
       registerEntities({
-        tracks: data.hydratedTracks,
-        albums: data.hydratedAlbums,
-        artists: data.hydratedArtists,
+        tracks: data.hydratedTracks.filter((t) => !isDemoEntityId(t.id)),
+        albums: data.hydratedAlbums.filter((a) => !isDemoEntityId(a.id)),
+        artists: data.hydratedArtists.filter((a) => !isDemoEntityId(a.id)),
+        playlists: data.userPlaylists.filter((p) => !isDemoEntityId(p.id)),
       });
 
       set((s) => {
-        const mergedPlaylists = [
-          ...data.userPlaylists,
-          ...s.playlists.filter((p) => !p.isUserCreated && !data.userPlaylists.some((u) => u.id === p.id)),
-        ];
-        const mergedLikes = Array.from(new Set([...data.likedTrackIds, ...s.likedTrackIds]));
-        const mergedAlbums = Array.from(new Set([...data.savedAlbumIds, ...s.savedAlbumIds]));
-        const mergedArtists = Array.from(new Set([...data.followedArtistIds, ...s.followedArtistIds]));
+        const cleanBackendLikes = (data.likedTrackIds || []).filter((id) => !isDemoEntityId(id));
+        const mergedLikes = Array.from(new Set([...cleanBackendLikes, ...s.likedTrackIds.filter((id) => !isDemoEntityId(id))]));
         const mergedRecents = data.recentSearches.length > 0 ? data.recentSearches : s.recentSearches;
+        const userPls = (Array.isArray(data.userPlaylists) ? data.userPlaylists : []).filter((p) => !isDemoEntityId(p.id));
+        const userPlIds = new Set(userPls.map((p) => p.id));
+        const mergedPlaylists = [
+          ...userPls,
+          ...s.playlists.filter((p) => p.isUserCreated && !userPlIds.has(p.id) && !isDemoEntityId(p.id)),
+        ];
         return {
           playlists: mergedPlaylists,
           likedTrackIds: mergedLikes,
-          savedAlbumIds: mergedAlbums,
-          followedArtistIds: mergedArtists,
+          savedAlbumIds: [],
+          followedArtistIds: [],
+          savedPlaylistIds: [],
           recentSearches: mergedRecents,
         };
       });
@@ -194,15 +243,16 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       const count = get().playlists.filter((p) => p.isUserCreated).length + 1;
       const plName = name?.trim() || `My Playlist #${count}`;
       const id = `pl-user-${Date.now()}`;
-      const desc = description?.trim() || 'Custom playlist saved in FastAPI SQLite.';
-      const imgUrl = makeCoverSvg(plName, 'You', '#1e3264', '#121212', '#1ed760', 'wave');
+      const desc = description?.trim() || 'Custom playlist saved in Verve.';
+      const imgUrl = makeCoverSvg(plName, 'You', '#4a3222', '#141210', '#e5b363', 'wave');
 
+      const currentUser = useAuthStore.getState().user;
       const newPlaylist: PlaylistObject = {
         id,
         name: plName,
         uri: `spotify:playlist:${id}`,
         description: desc,
-        owner: { id: 'demo-user', display_name: 'You' },
+        owner: { id: currentUser?.id || 'verve-user', display_name: currentUser?.display_name || 'You' },
         public: true,
         collaborative: false,
         followers: 1,
@@ -330,10 +380,17 @@ export const useLibraryStore = create<LibraryState>((set, get) => {
       }).catch(() => {});
     },
 
-    resetDemoLibrary: () => {
-      localStorage.removeItem(STORAGE_KEY);
-      const fresh = loadInitial();
-      set(fresh);
+    mergeImportedTracks: (likedIds, createdPlaylists = []) => {
+      set((s) => {
+        const mergedLikes = Array.from(new Set([...likedIds, ...s.likedTrackIds]));
+        const existingPlIds = new Set(s.playlists.map((p) => p.id));
+        const newPls = createdPlaylists.filter((p) => !existingPlIds.has(p.id));
+        return {
+          likedTrackIds: mergedLikes,
+          playlists: newPls.length > 0 ? [...newPls, ...s.playlists] : s.playlists,
+        };
+      });
+      persist();
     },
   };
 });

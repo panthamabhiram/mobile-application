@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Clock, MoreHorizontal, Pause, Play, Plus } from 'lucide-react';
+import { EntityCard } from '../cards/EntityCard';
 import { TrackObject } from '../../types/spotify';
 import { useLibraryStore } from '../../store/useLibraryStore';
 import { usePlayerStore } from '../../store/usePlayerStore';
@@ -14,6 +15,7 @@ interface TracklistGridProps {
   contextName: string;
   playlistId?: string;
   showHeader?: boolean;
+  allowGridMode?: boolean;
 }
 
 export const TracklistGrid: React.FC<TracklistGridProps> = ({
@@ -23,6 +25,7 @@ export const TracklistGrid: React.FC<TracklistGridProps> = ({
   contextName,
   playlistId,
   showHeader = true,
+  allowGridMode = true,
 }) => {
   const navigate = useNavigate();
 
@@ -34,11 +37,40 @@ export const TracklistGrid: React.FC<TracklistGridProps> = ({
   const likedTrackIds = useLibraryStore((s) => s.likedTrackIds);
   const toggleLikeTrack = useLibraryStore((s) => s.toggleLikeTrack);
 
+  const contentViewMode = useUIStore((s) => s.contentViewMode);
   const openContextMenu = useUIStore((s) => s.openContextMenu);
   const showToast = useUIStore((s) => s.showToast);
 
   const trackIds = tracks.map((t) => t.id);
   const colsClass = variant === 'album' ? 'cols-3' : 'cols-5';
+
+  if (allowGridMode && contentViewMode === 'grid') {
+    return (
+      <div className="track-grid-cards" role="grid" aria-rowcount={tracks.length}>
+        {tracks.map((track, index) => (
+          <EntityCard
+            key={`${track.id}-${index}`}
+            title={track.name}
+            subtitle={track.artists.map((a) => a.name).join(', ')}
+            imageUrl={track.images[0]?.url || ''}
+            contextUri={`spotify:track:${track.id}`}
+            onClick={() => navigate(`/track/${track.id}`)}
+            onPlayClick={() => playTrack(track.id, trackIds, contextUri, contextName)}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              openContextMenu({
+                x: e.clientX,
+                y: e.clientY,
+                type: 'track',
+                id: track.id,
+                playlistId,
+              });
+            }}
+          />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div role="grid" aria-rowcount={tracks.length}>
@@ -180,9 +212,7 @@ export const TracklistGrid: React.FC<TracklistGridProps> = ({
                 >
                   {variant === 'artist'
                     ? ''
-                    : track.previewUrl
-                    ? `${track.genre || 'Full Audio'}${track.releaseDate ? ` • ${track.releaseDate.slice(0, 4)}` : ''}`
-                    : `${track.synth.style} • ${track.synth.bpm} BPM`}
+                    : `${track.genre || 'Full Audio'}${track.releaseDate ? ` • ${track.releaseDate.slice(0, 4)}` : ''}`}
                 </div>
               </>
             )}
@@ -204,8 +234,8 @@ export const TracklistGrid: React.FC<TracklistGridProps> = ({
                       width: 16,
                       height: 16,
                       borderRadius: '50%',
-                      background: '#1ed760',
-                      color: '#000',
+                      background: 'var(--verve-cta-bg, #f4f1ea)',
+                      color: '#0b0b0d',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',

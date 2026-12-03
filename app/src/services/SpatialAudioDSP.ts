@@ -32,11 +32,11 @@ export const AUDIO_QUALITY_OPTIONS: Array<{
   label: string;
   detail: string;
 }> = [
-  { id: 'auto', label: 'Auto (Adaptive)', detail: '320 kbps on Wi-Fi/4G, adapts down smoothly on slow links' },
-  { id: 'lossless', label: 'Lossless / Hi-Res', detail: 'Plays imported FLAC/WAV/ALAC untouched; max 320 kbps online' },
-  { id: 'very-high', label: 'Very High (320 kbps)', detail: 'Maximum AAC 320 kbps full-length streams' },
-  { id: 'high', label: 'High (160 kbps)', detail: 'Balanced quality and mobile data usage' },
-  { id: 'normal', label: 'Data Saver (96 kbps)', detail: 'Fastest load on weak mobile connections' },
+  { id: 'auto', label: 'Smart Quality', detail: 'Adjusts automatically for smooth, skip-free playback' },
+  { id: 'lossless', label: 'Studio Master', detail: 'Richest sound for local songs and top online streams' },
+  { id: 'very-high', label: 'Ultra Clear', detail: 'Crisp, full-bodied sound for headphones and speakers' },
+  { id: 'high', label: 'Balanced', detail: 'Great everyday clarity while saving mobile data' },
+  { id: 'normal', label: 'Data Saver', detail: 'Starts fastest on lighter connections' },
 ];
 
 export const EQ_FREQUENCIES = [60, 230, 910, 3600, 14000] as const;
@@ -54,8 +54,8 @@ export const SOUND_PRESETS: Record<
   }
 > = {
   original: {
-    label: 'Bit-Perfect (Original)',
-    subtitle: 'True wire bypass: zero EQ, compression, or phase processing',
+    label: 'Pure Original',
+    subtitle: 'Exact artist mix just the way it was recorded',
     enabled: false,
     hrtfEnabled: false,
     spatialWidth: 0,
@@ -63,8 +63,8 @@ export const SOUND_PRESETS: Record<
     eqBands: [0, 0, 0, 0, 0],
   },
   'spatial-atmos': {
-    label: 'Natural Spatial',
-    subtitle: 'Subtle soundstage width without harshness or pumping',
+    label: '3D Concert Feel',
+    subtitle: 'Opens up the stage so music wraps naturally around you',
     enabled: true,
     hrtfEnabled: true,
     spatialWidth: 42,
@@ -72,8 +72,8 @@ export const SOUND_PRESETS: Record<
     eqBands: [1.5, 0.0, 0.0, 1.5, 1.5],
   },
   cinema: {
-    label: 'Theater Surround',
-    subtitle: 'Wider room depth and gentle sub-bass warmth',
+    label: 'Movie Theater',
+    subtitle: 'Wide stadium feel with warm, deep punch',
     enabled: true,
     hrtfEnabled: true,
     spatialWidth: 58,
@@ -81,8 +81,8 @@ export const SOUND_PRESETS: Record<
     eqBands: [2.5, 0.5, -0.5, 1.5, 2.0],
   },
   'vocal-melody': {
-    label: 'Vocal & Melody',
-    subtitle: 'Clear midrange vocals for Telugu, Hindi & acoustic tracks',
+    label: 'Crystal Vocals',
+    subtitle: 'Brings voices front and center for acoustic & melody hits',
     enabled: true,
     hrtfEnabled: false,
     spatialWidth: 28,
@@ -90,8 +90,8 @@ export const SOUND_PRESETS: Record<
     eqBands: [0.5, -1.0, 2.0, 2.5, 1.5],
   },
   'deep-bass': {
-    label: 'Warm Bass',
-    subtitle: 'Controlled low-end lift without muddying vocals',
+    label: 'Rich Bass',
+    subtitle: 'Deeper, punchier rhythm without hiding the vocals',
     enabled: true,
     hrtfEnabled: false,
     spatialWidth: 20,
@@ -99,8 +99,8 @@ export const SOUND_PRESETS: Record<
     eqBands: [3.5, 1.5, 0.0, 0.5, 1.0],
   },
   'late-night': {
-    label: 'Late Night Leveling',
-    subtitle: 'Gentle dynamic leveling for quiet headphone listening',
+    label: 'Midnight Chill',
+    subtitle: 'Soft, balanced comfort made for quiet night listening',
     enabled: true,
     hrtfEnabled: false,
     spatialWidth: 22,
