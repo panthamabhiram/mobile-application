@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { localAudioEngine } from '../services/LocalAudioEngine';
 import { getAnyTrack, prefetchStreams, recordPlaybackHistoryEvent } from '../services/MusicApiService';
 import { RepeatMode } from '../types/spotify';
+import { useUIStore } from './useUIStore';
 
 interface PlayerState {
   currentTrackId: string | null;
@@ -61,6 +62,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     },
     onPlayStateChange: (isPlaying) => {
       set({ isPlaying });
+    },
+    onPlaybackError: (message) => {
+      useUIStore.getState().showToast(message);
     },
   });
 

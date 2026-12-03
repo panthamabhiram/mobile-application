@@ -330,6 +330,98 @@ class ImportSyncTests(unittest.TestCase):
             res = asyncio.run(music_service._resolve_jiosaavn("Test Preview Only", "Artist"))
         self.assertIsNone(res)
 
+    def test_jiosaavn_strict_matching_blocks_wrong_artist_and_covers(self) -> None:
+        import asyncio
+
+        fake_catalog = {
+            "hun ishq main atif aslam": [
+                {
+                    "name": "O'Meri Laila",
+                    "language": "hindi",
+                    "primaryArtists": "Atif Aslam",
+                    "artists": {"primary": [{"name": "Atif Aslam"}], "all": [{"name": "Atif Aslam"}]},
+                    "album": {"name": "Laila Majnu"},
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/wrong1.mp4"}],
+                }
+            ],
+            "hun ishq main": [
+                {
+                    "name": "Hun Ishq Main",
+                    "language": "punjabi",
+                    "primaryArtists": "Sidhu Moose Wala, Dilpreet Dhillon",
+                    "artists": {"primary": [{"name": "Sidhu Moose Wala"}, {"name": "Dilpreet Dhillon"}]},
+                    "album": {"name": "Hun Ishq Main"},
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/wrong_artist.mp4"}],
+                }
+            ],
+            "yama dystinct": [
+                {
+                    "name": "Yamaho Yama",
+                    "language": "telugu",
+                    "primaryArtists": "Mani Sharma, Tippu",
+                    "artists": {"primary": [{"name": "Mani Sharma"}, {"name": "Tippu"}]},
+                    "album": {"name": "Chirutha"},
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/wrong_yama.mp4"}],
+                }
+            ],
+            "like jennie jennie": [
+                {
+                    "name": "LIKE JENNIE (HYPERTECHNO)",
+                    "language": "instrumental",
+                    "primaryArtists": "HYPERAVE, BassTon",
+                    "artists": {"primary": [{"name": "HYPERAVE"}, {"name": "BassTon"}], "all": [{"name": "Jennie Kim"}]},
+                    "album": {"name": "LIKE JENNIE"},
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/wrong_techno.mp4"}],
+                }
+            ],
+            "apt. rose": [
+                {
+                    "name": "APT (Piano Version)",
+                    "language": "instrumental",
+                    "primaryArtists": "Capybara Piano",
+                    "artists": {"primary": [{"name": "Capybara Piano"}], "all": [{"name": "Bruno Mars"}, {"name": "Rose"}]},
+                    "album": {"name": "APT (Piano Version)"},
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/wrong_piano.mp4"}],
+                }
+            ],
+            "gehra hua shashwat sachdev": [
+                {
+                    "name": "Gehra Hua",
+                    "language": "hindi",
+                    "primaryArtists": "Irshad Kamil, Arijit Singh, Shashwat Sachdev",
+                    "artists": {"primary": [{"name": "Irshad Kamil"}, {"name": "Arijit Singh"}, {"name": "Shashwat Sachdev"}]},
+                    "album": {"name": "Dhurandhar"},
+                    "duration": "240",
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/gehra_hua_320.mp4"}],
+                }
+            ],
+        }
+
+        class FakeResp:
+            def __init__(self, status_code: int, body: dict) -> None:
+                self.status_code = status_code
+                self._body = body
+
+            def json(self) -> dict:
+                return self._body
+
+        async def fake_get(url, **kwargs):
+            if "saavn.sumit.co" in url:
+                q = str((kwargs.get("params") or {}).get("query") or "").lower().strip()
+                return FakeResp(200, {"data": {"results": fake_catalog.get(q, [])}})
+            return FakeResp(200, {"results": []})
+
+        fake_client = MagicMock()
+        fake_client.get = AsyncMock(side_effect=fake_get)
+        with patch("app.services.music_service._get_http_client", return_value=fake_client):
+            self.assertIsNone(asyncio.run(music_service._resolve_jiosaavn("Hun Ishq Main", "Atif Aslam")))
+            self.assertIsNone(asyncio.run(music_service._resolve_jiosaavn("YAMA", "DYSTINCT")))
+            self.assertIsNone(asyncio.run(music_service._resolve_jiosaavn("like JENNIE (Extended Remix)", "JENNIE")))
+            self.assertIsNone(asyncio.run(music_service._resolve_jiosaavn("APT.", "ROSÉ, Bruno Mars")))
+            ok = asyncio.run(music_service._resolve_jiosaavn('Gehra Hua (From "Dhurandhar")', "Shashwat Sachdev"))
+            self.assertIsNotNone(ok)
+            self.assertEqual(ok["url"], "https://aac.saavncdn.com/gehra_hua_320.mp4")
+
     def test_parallel_transfer_and_run_all_syncs(self) -> None:
         fake_yt_hit = [{
             "videoId": "vid_parallel_001",

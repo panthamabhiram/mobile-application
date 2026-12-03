@@ -2,10 +2,12 @@ import asyncio
 import base64
 import hashlib
 import html
+import math
 import os
 import re
 import tempfile
 import time
+import unicodedata
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import httpx
@@ -225,6 +227,28 @@ def invalidate_stream_cache(video_id: str, quality: str = "auto") -> None:
     _stream_cache.pop(f"{video_id}:{quality}", None)
 
 
+def _is_compilation_spam(track: Dict[str, Any]) -> bool:
+    if int(track.get("duration_ms") or 0) > 480000:
+        return True
+    name_low = str(track.get("name") or "").lower()
+    return any(
+        spam in name_low
+        for spam in ("top 100 songs", "best english songs", "non-stop", "non stop", "nonstop", "mashup", "megamix", "jukebox", "1 hour", "30 min", "background music", "royalty free")
+    )
+
+
+def _clean_yt_songs(items: List[Dict[str, Any]], allow_compilations: bool = False) -> List[Dict[str, Any]]:
+    out = []
+    for raw in items:
+        t = map_yt_song(raw)
+        if not t:
+            continue
+        if not allow_compilations and _is_compilation_spam(t):
+            continue
+        out.append(t)
+    return out
+
+
 async def search_all(query: str) -> Dict[str, Any]:
     key = query.strip().lower()
     now = time.time()
@@ -240,7 +264,8 @@ async def search_all(query: str) -> Dict[str, Any]:
 
     songs_raw, albums_raw, artists_raw, playlists_raw = await asyncio.wait_for(asyncio.to_thread(_run), timeout=15.0)
 
-    tracks = [t for t in (map_yt_song(x) for x in songs_raw) if t]
+    allow_compilations = any(k in key for k in ("mashup", "nonstop", "non-stop", "jukebox", "top 100"))
+    tracks = _clean_yt_songs(songs_raw, allow_compilations=allow_compilations)
     albums = [a for a in (map_yt_album(x) for x in albums_raw) if a]
     artists = [a for a in (map_yt_artist(x) for x in artists_raw) if a]
     playlists = [p for p in (map_yt_playlist(x) for x in playlists_raw) if p]
@@ -278,10 +303,10 @@ async def get_home_feeds() -> Dict[str, Any]:
     featured_playlists = [p for p in (map_yt_playlist(x) for x in playlists_in) if p]
 
     payload = {
-        "teluguLatest": [t for t in (map_yt_song(x) for x in telugu) if t],
-        "hindiLatest": [t for t in (map_yt_song(x) for x in hindi) if t],
-        "tamilLatest": [t for t in (map_yt_song(x) for x in tamil) if t],
-        "globalHits": [t for t in (map_yt_song(x) for x in global_pop) if t],
+        "teluguLatest": _clean_yt_songs(telugu),
+        "hindiLatest": _clean_yt_songs(hindi),
+        "tamilLatest": _clean_yt_songs(tamil),
+        "globalHits": _clean_yt_songs(global_pop),
         "topArtists": top_artists,
         "featuredPlaylists": featured_playlists,
     }
@@ -510,9 +535,42 @@ def get_last_stream_error(video_id: str) -> str:
     return _last_stream_errors.get(video_id, "")
 
 
+_TITLE_NOISE_WORDS = {
+    "the", "a", "an", "and", "from", "with", "feat", "ft", "song", "songs",
+    "full", "video", "audio", "official", "lyrical", "movie", "special", "version",
+}
+
+_KNOCKOFF_TAGS = (
+    "karaoke", "instrumental", "piano", "hypertechno", "techno", "nightcore",
+    "sped up", "speed up", "slowed", "reverb", "8d", "lofi", "lo-fi",
+    "cover", "ringtone", "bgm", "mashup", "remix", "unplugged", "acoustic",
+    "tribute", "originally performed",
+)
+
+_GENERIC_CHANNEL_WORDS = {
+    "t series", "tseries", "aditya music", "sony music", "sony music south",
+    "sony music india", "zeemusic", "zee music", "zee music company", "saregama",
+    "lahari music", "tips official", "think music", "think music india", "yrf",
+    "vevo", "various artists", "unknown artist",
+}
+
+_COMMON_SURNAMES = {"singh", "kumar", "khan", "sharma", "rao", "malik", "devi", "roy", "das", "reddy", "nair", "shinde"}
+
+
+def _ascii_fold(text: str) -> str:
+    decoded = html.unescape(text or "")
+    normalized = unicodedata.normalize("NFKD", decoded)
+    return normalized.encode("ascii", "ignore").decode("ascii")
+
+
 def _clean_song_title(raw: str) -> str:
-    text = html.unescape(raw or "")
-    text = re.sub(r"\s*[\(\[][^)\]]*(?:from|feat\.?|ft\.?|version|OST|soundtrack|special|remix|reprise|video|audio|lyrical)[^)\]]*[\)\]]", " ", text, flags=re.IGNORECASE)
+    text = _ascii_fold(raw or "")
+    text = re.sub(
+        r"\s*[\(\[][^)\]]*(?:from|feat\.?|ft\.?|version|OST|soundtrack|special|remix|reprise|video|audio|lyrical|movie|extended)[^)\]]*[\)\]]",
+        " ",
+        text,
+        flags=re.IGNORECASE,
+    )
     text = re.sub(r"\s*[\(\[].*?[\)\]]", " ", text)
     if "|" in text:
         text = text.split("|", 1)[0]
@@ -521,9 +579,161 @@ def _clean_song_title(raw: str) -> str:
 
 
 def _clean_artist_name(raw: str) -> str:
-    text = html.unescape(raw or "")
+    text = _ascii_fold(raw or "")
+    text = re.sub(r"\s*-\s*topic\b", "", text, flags=re.IGNORECASE)
     first = re.split(r"[,&/]", text)[0]
     return re.sub(r"\s+", " ", first).strip()
+
+
+def _tokenize_words(text: str, drop_noise: bool = True) -> List[str]:
+    tokens = re.findall(r"[a-z0-9]+", _ascii_fold(text).lower())
+    if drop_noise:
+        filtered = [w for w in tokens if len(w) >= 2 and w not in _TITLE_NOISE_WORDS]
+        if filtered:
+            return filtered
+    return [w for w in tokens if len(w) >= 2] or tokens
+
+
+def _extract_requested_artist_groups(artist: str, raw_title: str) -> Tuple[List[Set[str]], bool]:
+    """Parse requested artist groups + (feat. ...) credits, filtering out record-label channels."""
+    combined_parts: List[str] = []
+    if artist:
+        combined_parts.append(_ascii_fold(artist))
+    for m in re.finditer(r"[\(\[](?:feat\.?|ft\.?|with)\s+([^)\]]+)[\)\]]", _ascii_fold(raw_title), flags=re.IGNORECASE):
+        combined_parts.append(m.group(1))
+
+    groups: List[Set[str]] = []
+    for block in combined_parts:
+        for chunk in re.split(r"[,&/]|\b(?:feat\.?|ft\.?|vs\.?)\b", block, flags=re.IGNORECASE):
+            cleaned = re.sub(r"\s*-\s*topic\b|\bvevo\b", "", chunk, flags=re.IGNORECASE).strip()
+            low = re.sub(r"[^a-z0-9\s]+", " ", cleaned.lower()).strip()
+            low = re.sub(r"\s+", " ", low)
+            if not low or low in _GENERIC_CHANNEL_WORDS:
+                continue
+            toks = {w for w in low.split() if len(w) >= 2}
+            if toks and toks not in groups:
+                groups.append(toks)
+    return groups, bool(groups)
+
+
+def _extract_saavn_primary_artist_tokens(item: Dict[str, Any], is_sumit: bool) -> Set[str]:
+    """Extract performing/primary artist tokens only (excluding lyricist/original credit spam in artists.all)."""
+    names: List[str] = []
+    if is_sumit:
+        primary_list = ((item.get("artists") or {}).get("primary") or [])
+        if isinstance(primary_list, list):
+            for a in primary_list:
+                if isinstance(a, dict) and a.get("name"):
+                    names.append(str(a["name"]))
+        if item.get("primaryArtists"):
+            names.append(str(item["primaryArtists"]))
+    else:
+        for key in ("primary_artists", "singers", "music"):
+            val = item.get(key)
+            if isinstance(val, str) and val.strip():
+                names.append(val)
+        more = item.get("more_info") or {}
+        if isinstance(more, dict):
+            for key in ("singers", "music"):
+                val = more.get(key)
+                if isinstance(val, str) and val.strip():
+                    names.append(val)
+            amap = more.get("artistMap") or {}
+            if isinstance(amap, dict):
+                for a in (amap.get("primary_artists") or []):
+                    if isinstance(a, dict) and a.get("name"):
+                        names.append(str(a["name"]))
+    tokens: Set[str] = set()
+    for n in names:
+        tokens.update(_tokenize_words(n, drop_noise=False))
+    return tokens
+
+
+def _score_saavn_candidate(
+    item: Dict[str, Any],
+    raw_title: str,
+    clean_title: str,
+    req_title_words: Set[str],
+    req_artist_groups: List[Set[str]],
+    is_sumit: bool,
+) -> Optional[int]:
+    """Strict title + primary artist + knockoff guard; returns None if candidate is a wrong song."""
+    cand_raw = html.unescape(str(item.get("name" if is_sumit else "song") or "")).strip()
+    if not cand_raw:
+        return None
+
+    req_raw_low = _ascii_fold(raw_title).lower()
+    cand_lang = str(item.get("language") or "").strip().lower()
+    cand_album = ""
+    if is_sumit:
+        alb = item.get("album") or {}
+        cand_album = str(alb.get("name") or "") if isinstance(alb, dict) else str(alb or "")
+    else:
+        cand_album = str(item.get("album") or "")
+
+    cand_artist_tokens = _extract_saavn_primary_artist_tokens(item, is_sumit=is_sumit)
+    cand_meta_low = _ascii_fold(f"{cand_raw} {cand_album} {' '.join(cand_artist_tokens)}").lower()
+
+    # 1. Reject instrumental / karaoke / cover / techno / slowed knockoffs not requested in track title
+    if cand_lang == "instrumental" and not any(t in req_raw_low for t in ("instrumental", "piano", "karaoke", "bgm")):
+        return None
+    for tag in _KNOCKOFF_TAGS:
+        if tag in cand_meta_low and tag not in req_raw_low:
+            return None
+
+    # 2. Strict title similarity check
+    cand_clean = _clean_song_title(cand_raw)
+    cand_words = set(_tokenize_words(cand_clean, drop_noise=True))
+    if not req_title_words:
+        if _ascii_fold(cand_clean).lower() != _ascii_fold(clean_title).lower():
+            return None
+        overlap = 1
+    else:
+        overlap = len(req_title_words & cand_words)
+        if len(req_title_words) == 1:
+            # 1-word titles must match cleanly without unrequested words (blocks YAMA -> Yamaho Yama)
+            if cand_words != req_title_words:
+                return None
+        elif len(req_title_words) == 2:
+            if overlap < 2 or len(cand_words - req_title_words) > 1:
+                return None
+        else:
+            min_req = max(2, math.ceil(len(req_title_words) * 0.75))
+            jaccard = overlap / max(1, len(req_title_words | cand_words))
+            if overlap < min_req or jaccard < 0.5:
+                return None
+
+    # 3. Strict performing/primary artist match when real artist info exists
+    artist_bonus = 0
+    if req_artist_groups and cand_artist_tokens:
+        matched_artist = False
+        for grp in req_artist_groups:
+            common = grp & cand_artist_tokens
+            if not common:
+                continue
+            if len(grp) == 1 and common == grp:
+                matched_artist = True
+                artist_bonus += 6
+                break
+            if grp <= cand_artist_tokens or (
+                len(common) >= 1 and any(len(w) >= 5 and w not in _COMMON_SURNAMES for w in common)
+            ):
+                matched_artist = True
+                artist_bonus += 4 + len(common)
+                break
+        if not matched_artist:
+            return None
+    elif req_artist_groups and not cand_artist_tokens:
+        # Cannot confirm artist if JioSaavn omitted artist credits for short titles
+        if len(req_title_words) < 2 or cand_words != req_title_words:
+            return None
+    else:
+        # No reliable singer/artist supplied (e.g., generic label channel): require exact clean title
+        if len(req_title_words) < 2 or cand_words != req_title_words:
+            return None
+
+    exact_title_bonus = 6 if cand_words == req_title_words else 0
+    return overlap * 3 + exact_title_bonus + artist_bonus
 
 
 def _decrypt_saavn_url(enc_url: str) -> str:
@@ -905,7 +1115,8 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
     if not queries:
         return None
 
-    title_words = {w for w in re.findall(r"[a-z0-9]+", clean_title.lower()) if len(w) >= 2}
+    req_title_words = set(_tokenize_words(clean_title, drop_noise=True))
+    req_artist_groups, _ = _extract_requested_artist_groups(artist, title)
     saavn_tiers, saavn_suffixes = _saavn_tiers_for_quality(quality)
 
     client = _get_http_client()
@@ -914,34 +1125,30 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
         try:
             sr = await client.get(
                 "https://saavn.sumit.co/api/search/songs",
-                params={"query": q, "limit": "5"},
+                params={"query": q, "limit": "6"},
                 timeout=4.5,
             )
             if sr.status_code == 200:
                 sdata = (sr.json().get("data") or {}).get("results") or []
-                if sdata:
-                    def _score_sumit(item: Dict[str, Any]) -> int:
-                        cand = html.unescape(item.get("name") or "").lower()
-                        cand_words = set(re.findall(r"[a-z0-9]+", cand))
-                        overlap = len(title_words & cand_words)
-                        exact = 5 if cand == clean_title.lower() else 0
-                        return overlap * 2 + exact
-
-                    best = sorted(sdata, key=_score_sumit, reverse=True)[0]
-                    min_req = max(1, (len(title_words) + 1) // 2) if title_words else 0
-                    cand_words = set(re.findall(r"[a-z0-9]+", html.unescape(best.get("name") or "").lower()))
-                    if len(title_words & cand_words) >= min_req:
-                        downloads = best.get("downloadUrl") or []
-                        for pref in saavn_tiers:
-                            hit = next((d.get("url") for d in downloads if d.get("quality") == pref and d.get("url")), None)
-                            if hit:
-                                return {
-                                    "url": hit,
-                                    "ext": "mp4",
-                                    "duration": int(best.get("duration") or 180),
-                                    "filesize": 0,
-                                    "headers": {"User-Agent": "Mozilla/5.0"},
-                                }
+                scored = []
+                for item in sdata:
+                    sc = _score_saavn_candidate(item, title, clean_title, req_title_words, req_artist_groups, is_sumit=True)
+                    if sc is not None:
+                        scored.append((sc, item))
+                if scored:
+                    scored.sort(key=lambda pair: pair[0], reverse=True)
+                    best = scored[0][1]
+                    downloads = best.get("downloadUrl") or []
+                    for pref in saavn_tiers:
+                        hit = next((d.get("url") for d in downloads if d.get("quality") == pref and d.get("url")), None)
+                        if hit:
+                            return {
+                                "url": hit,
+                                "ext": "mp4",
+                                "duration": int(best.get("duration") or 180),
+                                "filesize": 0,
+                                "headers": {"User-Agent": "Mozilla/5.0"},
+                            }
         except Exception:
             continue
 
@@ -955,7 +1162,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
                     "_format": "json",
                     "_marker": "0",
                     "cc": "in",
-                    "n": "5",
+                    "n": "6",
                     "q": q,
                 },
                 timeout=5.5,
@@ -963,20 +1170,15 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
             if r.status_code != 200:
                 continue
             results = r.json().get("results") or []
-            if not results:
+            scored_direct = []
+            for item in results:
+                sc = _score_saavn_candidate(item, title, clean_title, req_title_words, req_artist_groups, is_sumit=False)
+                if sc is not None:
+                    scored_direct.append((sc, item))
+            if not scored_direct:
                 continue
-
-            def _score(item: Dict[str, Any]) -> int:
-                cand = html.unescape(item.get("song") or "").lower()
-                cand_words = set(re.findall(r"[a-z0-9]+", cand))
-                overlap = len(title_words & cand_words)
-                exact = 5 if cand == clean_title.lower() else 0
-                return overlap * 2 + exact
-
-            ranked = sorted(results, key=_score, reverse=True)
-            best = ranked[0]
-            if title_words and _score(best) == 0:
-                continue
+            scored_direct.sort(key=lambda pair: pair[0], reverse=True)
+            best = scored_direct[0][1]
 
             base_url = _decrypt_saavn_url(best.get("encrypted_media_url") or "")
             candidates: List[str] = []
@@ -1045,7 +1247,7 @@ async def resolve_stream_info(
         is_cloud = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("PORT") in ("10000", "7860"))
         enable_ytdlp = allow_ytdlp and (bool(yt_cookies) or os.getenv("VERVE_ENABLE_YTDLP") == "1" or not is_cloud)
 
-        if enable_ytdlp:
+        async def _try_ytdlp(cloud_clients_only: bool = False) -> Optional[Dict[str, Any]]:
             fmt = (
                 "bestaudio[abr<=112]/bestaudio/best"
                 if quality == "normal"
@@ -1056,15 +1258,17 @@ async def resolve_stream_info(
 
             def _extract_yt():
                 base_opts: Dict[str, Any] = {
-                    "format": fmt,
+                    "format": fmt if not cloud_clients_only else "bestaudio/best",
                     "quiet": True,
                     "no_warnings": True,
                     "skip_download": True,
                     "noplaylist": True,
-                    "socket_timeout": 10,
+                    "socket_timeout": 8 if cloud_clients_only else 10,
                     "youtube_include_dash_manifest": False,
                     "youtube_include_hls_manifest": False,
                 }
+                if cloud_clients_only:
+                    base_opts["extractor_args"] = {"youtube": {"player_client": ["android_vr", "tv_embedded"]}}
                 if yt_cookies:
                     cookie_file = os.path.join(tempfile.gettempdir(), "yt_cookies.txt")
                     if os.path.exists(yt_cookies):
@@ -1093,12 +1297,18 @@ async def resolve_stream_info(
 
             try:
                 async with _extract_sem:
-                    data = await asyncio.wait_for(asyncio.to_thread(_extract_yt), timeout=20.0)
+                    data = await asyncio.wait_for(asyncio.to_thread(_extract_yt), timeout=12.0 if cloud_clients_only else 20.0)
                 _last_stream_errors.pop(video_id, None)
                 _stream_cache[cache_key] = (time.time(), data)
                 return data
             except Exception as exc:
                 _last_stream_errors[video_id] = str(exc)[:300]
+                return None
+
+        if enable_ytdlp:
+            yt_data = await _try_ytdlp(cloud_clients_only=False)
+            if yt_data:
+                return yt_data
 
         track_title = (title or "").strip()
         track_artist = (artist or "").strip()
@@ -1107,7 +1317,8 @@ async def resolve_stream_info(
                 def _song_meta():
                     info = ytmusic.get_song(video_id)
                     vd = (info or {}).get("videoDetails") or {}
-                    return (vd.get("title") or "").strip(), (vd.get("author") or "").strip()
+                    raw_author = re.sub(r"\s*-\s*topic$", "", (vd.get("author") or "").strip(), flags=re.IGNORECASE)
+                    return (vd.get("title") or "").strip(), raw_author
 
                 track_title, track_artist = await asyncio.wait_for(asyncio.to_thread(_song_meta), timeout=10.0)
             except Exception:
@@ -1119,6 +1330,12 @@ async def resolve_stream_info(
                 _last_stream_errors.pop(video_id, None)
                 _stream_cache[cache_key] = (time.time(), saavn_data)
                 return saavn_data
+
+        # On cloud hosts without cookies, try mobile/TV YouTube clients when JioSaavn lacks the exact song
+        if not enable_ytdlp and allow_ytdlp:
+            yt_fallback = await _try_ytdlp(cloud_clients_only=True)
+            if yt_fallback:
+                return yt_fallback
 
         return None
 

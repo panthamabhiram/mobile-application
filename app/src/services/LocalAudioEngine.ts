@@ -12,25 +12,85 @@ type EngineCallbacks = {
   onTimeUpdate: (positionMs: number, durationMs: number) => void;
   onEnded: () => void;
   onPlayStateChange: (isPlaying: boolean) => void;
+  onPlaybackError?: (message: string) => void;
 };
 
+function asciiFold(raw: string): string {
+  return (raw || '')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&#039;|&apos;/g, "'")
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
 function cleanSearchTitle(raw: string): string {
-  return raw
+  return asciiFold(raw)
+    .replace(/\s*[\(\[][^)\]]*(?:from|feat\.?|ft\.?|version|ost|soundtrack|special|remix|reprise|video|audio|lyrical|movie|extended)[^)\]]*[\)\]]/gi, ' ')
     .replace(/\s*[\(\[].*?[\)\]]/g, ' ')
-    .replace(/[-|]+/g, ' ')
+    .split('|')[0]
+    .replace(/[-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 const STOP_WORDS = new Set([
-  'the', 'and', 'for', 'from', 'with', 'feat', 'song', 'video', 'audio', 'full',
-  'remix', 'version', 'original', 'motion', 'picture', 'soundtrack', 'special',
+  'the', 'a', 'an', 'and', 'for', 'from', 'with', 'feat', 'ft', 'song', 'songs',
+  'video', 'audio', 'full', 'official', 'lyrical', 'movie', 'version', 'special',
 ]);
 
-function significantWords(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter(
-    (w) => w.length >= 2 && !STOP_WORDS.has(w)
-  );
+const KNOCKOFF_TAGS = [
+  'karaoke', 'instrumental', 'piano', 'hypertechno', 'techno', 'nightcore',
+  'sped up', 'speed up', 'slowed', 'reverb', '8d', 'lofi', 'lo-fi',
+  'cover', 'ringtone', 'bgm', 'mashup', 'remix', 'unplugged', 'acoustic',
+  'tribute', 'originally performed',
+];
+
+const GENERIC_CHANNELS = new Set([
+  't series', 'tseries', 'aditya music', 'sony music', 'sony music south',
+  'sony music india', 'zeemusic', 'zee music', 'zee music company', 'saregama',
+  'lahari music', 'tips official', 'think music', 'think music india', 'yrf',
+  'vevo', 'various artists', 'unknown artist',
+]);
+
+const COMMON_SURNAMES = new Set(['singh', 'kumar', 'khan', 'sharma', 'rao', 'malik', 'devi', 'roy', 'das', 'reddy', 'nair', 'shinde']);
+
+function significantWords(text: string, dropNoise = true): string[] {
+  const tokens = asciiFold(text).toLowerCase().match(/[a-z0-9]+/g) || [];
+  if (dropNoise) {
+    const filtered = tokens.filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+    if (filtered.length > 0) return filtered;
+  }
+  const ge2 = tokens.filter((w) => w.length >= 2);
+  return ge2.length > 0 ? ge2 : tokens;
+}
+
+function extractRequestedArtistGroups(track: TrackObject): Array<Set<string>> {
+  const parts: string[] = [];
+  for (const a of track.artists || []) {
+    if (a?.name) parts.push(asciiFold(a.name));
+  }
+  const featRegex = /[\(\[](?:feat\.?|ft\.?|with)\s+([^)\]]+)[\)\]]/gi;
+  let m: RegExpExecArray | null;
+  const foldedTitle = asciiFold(track.name);
+  while ((m = featRegex.exec(foldedTitle)) !== null) {
+    if (m[1]) parts.push(m[1]);
+  }
+  const groups: Array<Set<string>> = [];
+  for (const block of parts) {
+    for (const chunk of block.split(/[,&/]|\b(?:feat\.?|ft\.?|vs\.?)\b/i)) {
+      const clean = chunk
+        .replace(/\s*-\s*topic\b|\bvevo\b/gi, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean || GENERIC_CHANNELS.has(clean)) continue;
+      const toks = new Set(clean.split(' ').filter((w) => w.length >= 2));
+      if (toks.size > 0) groups.push(toks);
+    }
+  }
+  return groups;
 }
 
 interface ResolvedStream {
@@ -84,18 +144,50 @@ function bitrateOrderForMode(mode: AudioQualityMode): Array<{ quality: string; k
 }
 
 async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode): Promise<ResolvedStream | null> {
+  // Exact saavn- IDs resolve directly by ID; skip fuzzy text search
+  if (track.id.startsWith('saavn-')) {
+    try {
+      const res = await fetch(`https://saavn.sumit.co/api/songs/${encodeURIComponent(track.id.slice(6))}`);
+      if (res.ok) {
+        const json = (await res.json()) as {
+          data?: Array<{ downloadUrl?: Array<{ quality?: string; url?: string }> }>;
+        };
+        const downloads = json.data?.[0]?.downloadUrl || [];
+        for (const tier of bitrateOrderForMode(mode)) {
+          const match = downloads.find((d) => d.quality === tier.quality && d.url);
+          if (match?.url) {
+            return {
+              url: match.url.replace(/^http:\/\//i, 'https://'),
+              codec: 'AAC (MP4)',
+              bitrateKbps: tier.kbps,
+              sampleRateHz: 44100,
+              isLossless: false,
+              isPreview: false,
+              sourceLabel: `Full Audio · ${tier.kbps} kbps AAC`,
+            };
+          }
+        }
+      }
+    } catch {
+      // fall through to strict metadata search
+    }
+  }
+
   const artist = track.artists[0]?.name?.split(/[,&/]/)[0]?.trim() || '';
   const cleanedTitle = cleanSearchTitle(track.name);
   const queries = [`${cleanedTitle} ${artist}`.trim(), cleanedTitle].filter(
     (q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx
   );
-  const wantedWords = significantWords(cleanedTitle);
+  const wantedWords = significantWords(cleanedTitle, true);
+  const wantedSet = new Set(wantedWords);
+  const reqArtistGroups = extractRequestedArtistGroups(track);
+  const reqRawLow = asciiFold(track.name).toLowerCase();
   const order = bitrateOrderForMode(mode);
 
   for (const term of queries) {
     try {
       const res = await fetch(
-        `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(term)}&limit=5`
+        `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(term)}&limit=6`
       );
       if (!res.ok) continue;
       const json = (await res.json()) as {
@@ -103,6 +195,10 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
         data?: {
           results?: Array<{
             name?: string;
+            language?: string;
+            primaryArtists?: string;
+            album?: { name?: string };
+            artists?: { primary?: Array<{ name?: string }> };
             downloadUrl?: Array<{ quality?: string; url?: string }>;
           }>;
         };
@@ -113,12 +209,68 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
       let bestItem: (typeof results)[number] | null = null;
       let bestScore = -1;
       for (const item of results) {
-        const candWords = new Set(significantWords((item.name || '').replace(/&quot;/g, '"')));
+        const candRaw = asciiFold(item.name || '').trim();
+        if (!candRaw) continue;
+        const candLang = (item.language || '').trim().toLowerCase();
+        if (candLang === 'instrumental' && !/(instrumental|piano|karaoke|bgm)/i.test(reqRawLow)) continue;
+
+        const candPrimaryNames = [
+          ...(item.artists?.primary || []).map((a) => a.name || ''),
+          item.primaryArtists || '',
+        ].filter(Boolean);
+        const candMetaLow = asciiFold(`${candRaw} ${item.album?.name || ''} ${candPrimaryNames.join(' ')}`).toLowerCase();
+        if (KNOCKOFF_TAGS.some((tag) => candMetaLow.includes(tag) && !reqRawLow.includes(tag))) {
+          continue;
+        }
+
+        const candClean = cleanSearchTitle(candRaw);
+        const candWords = new Set(significantWords(candClean, true));
         const overlap = wantedWords.filter((w) => candWords.has(w)).length;
-        const minNeeded = wantedWords.length > 0 ? Math.max(1, Math.ceil(wantedWords.length * 0.6)) : 0;
-        if (overlap < minNeeded) continue;
-        if (overlap > bestScore) {
-          bestScore = overlap;
+        if (wantedSet.size === 0) {
+          if (candClean.toLowerCase() !== cleanedTitle.toLowerCase()) continue;
+        } else if (wantedSet.size === 1) {
+          if (candWords.size !== 1 || overlap !== 1) continue;
+        } else if (wantedSet.size === 2) {
+          const extra = Array.from(candWords).filter((w) => !wantedSet.has(w)).length;
+          if (overlap < 2 || extra > 1) continue;
+        } else {
+          const minNeeded = Math.max(2, Math.ceil(wantedSet.size * 0.75));
+          const unionCount = new Set([...wantedWords, ...candWords]).size;
+          const jaccard = unionCount > 0 ? overlap / unionCount : 0;
+          if (overlap < minNeeded || jaccard < 0.5) continue;
+        }
+
+        const candArtistTokens = new Set<string>();
+        for (const n of candPrimaryNames) {
+          for (const w of significantWords(n, false)) candArtistTokens.add(w);
+        }
+
+        let artistBonus = 0;
+        if (reqArtistGroups.length > 0 && candArtistTokens.size > 0) {
+          let artistMatched = false;
+          for (const grp of reqArtistGroups) {
+            const common = Array.from(grp).filter((w) => candArtistTokens.has(w));
+            if (common.length === 0) continue;
+            if (grp.size === 1 && common.length === 1) {
+              artistMatched = true;
+              artistBonus += 6;
+              break;
+            }
+            if (common.length === grp.size || common.some((w) => w.length >= 5 && !COMMON_SURNAMES.has(w))) {
+              artistMatched = true;
+              artistBonus += 4 + common.length;
+              break;
+            }
+          }
+          if (!artistMatched) continue;
+        } else if (wantedSet.size < 2 || candWords.size !== wantedSet.size) {
+          continue;
+        }
+
+        const exactBonus = candWords.size === wantedSet.size && overlap === wantedSet.size ? 6 : 0;
+        const score = overlap * 3 + exactBonus + artistBonus;
+        if (score > bestScore) {
+          bestScore = score;
           bestItem = item;
         }
       }
@@ -128,7 +280,7 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
         const match = bestItem.downloadUrl.find((d) => d.quality === tier.quality && d.url);
         if (match?.url) {
           return {
-            url: match.url,
+            url: match.url.replace(/^http:\/\//i, 'https://'),
             codec: 'AAC (MP4)',
             bitrateKbps: tier.kbps,
             sampleRateHz: 44100,
@@ -174,6 +326,7 @@ class LocalAudioEngine {
   private stallTimer: number | null = null;
   private currentTrack: TrackObject | null = null;
   private currentTrackId: string | null = null;
+  private playRequestSeq = 0;
   private callbacks: EngineCallbacks | null = null;
   private streamInfoListener: ((info: StreamQualityInfo) => void) | null = null;
   private volume = 0.75;
@@ -234,8 +387,9 @@ class LocalAudioEngine {
     this.audioEl.addEventListener('error', () => {
       this.clearStallTimer();
       const active = this.currentTrack;
-      if (active && !this.fallbackAttempted.has(active.id)) {
-        void this.playFallback(active);
+      const seq = this.playRequestSeq;
+      if (active && this.audioEl.getAttribute('src') && !this.fallbackAttempted.has(active.id)) {
+        void this.playFallback(active, seq);
       }
     });
   }
@@ -364,7 +518,15 @@ class LocalAudioEngine {
     });
   }
 
-  private async playFallback(track: TrackObject): Promise<void> {
+  private clearActiveAudioSource(): void {
+    this.audioEl.pause();
+    this.audioEl.removeAttribute('src');
+    this.audioEl.load();
+  }
+
+  private async playFallback(track: TrackObject, expectedSeq?: number): Promise<void> {
+    const targetSeq = expectedSeq ?? this.playRequestSeq;
+    if (targetSeq !== this.playRequestSeq || this.currentTrackId !== track.id) return;
     if (this.fallbackAttempted.has(track.id)) return;
     this.fallbackAttempted.add(track.id);
     this.clearStallTimer();
@@ -373,30 +535,43 @@ class LocalAudioEngine {
     if (!resolved && track.source !== 'local-lossless') {
       resolved = (await this.getOrFetchFallback(track)) || undefined;
     }
+    if (targetSeq !== this.playRequestSeq || this.currentTrackId !== track.id) return;
     if (!resolved) {
+      this.clearActiveAudioSource();
       this.callbacks?.onPlayStateChange(false);
+      this.callbacks?.onPlaybackError?.(`Audio stream unavailable for "${track.name}"`);
       return;
     }
 
-    if (this.currentTrackId !== track.id) return;
     this.ensureWebAudioGraph();
     this.publishStreamInfo(resolved);
     this.audioEl.src = resolved.url;
     this.audioEl.currentTime = 0;
     try {
       await this.audioEl.play();
-    } catch {
+    } catch (err) {
+      if (targetSeq !== this.playRequestSeq || this.currentTrackId !== track.id) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      this.clearActiveAudioSource();
       this.callbacks?.onPlayStateChange(false);
+      this.callbacks?.onPlaybackError?.(`Unable to play "${track.name}"`);
     }
   }
 
   public async loadAndPlay(track: TrackObject): Promise<void> {
+    const seq = ++this.playRequestSeq;
+    const isTrackSwitch = this.currentTrackId !== track.id;
     this.ensureWebAudioGraph();
     this.currentTrack = track;
+    this.currentTrackId = track.id;
     this.clearStallTimer();
 
+    if (isTrackSwitch) {
+      this.fallbackAttempted.delete(track.id);
+      this.clearActiveAudioSource();
+    }
+
     if (track.source === 'local-lossless' && track.previewUrl) {
-      this.currentTrackId = track.id;
       this.fallbackAttempted.add(track.id);
       const label = track.codecLabel || 'Lossless Audio';
       this.publishStreamInfo({
@@ -411,7 +586,10 @@ class LocalAudioEngine {
         this.audioEl.src = track.previewUrl;
         this.audioEl.currentTime = 0;
       }
-      await this.audioEl.play().catch(() => this.callbacks?.onPlayStateChange(false));
+      await this.audioEl.play().catch((err) => {
+        if (seq !== this.playRequestSeq || (err instanceof DOMException && err.name === 'AbortError')) return;
+        this.callbacks?.onPlayStateChange(false);
+      });
       return;
     }
 
@@ -422,10 +600,11 @@ class LocalAudioEngine {
     if (url && cachedFallback) {
       this.publishStreamInfo(cachedFallback);
     } else if (track.previewUrl) {
-      const artist = track.artists[0]?.name?.split(',')[0]?.trim() || '';
+      const artist = (track.artists || []).map((a) => a.name).filter(Boolean).slice(0, 4).join(', ');
+      const sep = track.previewUrl.includes('?') ? '&' : '?';
       const qParam = `&quality=${encodeURIComponent(this.qualityMode)}`;
       url = isApiStream
-        ? apiUrl(`${track.previewUrl}?title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}${qParam}`)
+        ? apiUrl(`${track.previewUrl}${sep}title=${encodeURIComponent(track.name)}&artist=${encodeURIComponent(artist)}${qParam}`)
         : apiUrl(track.previewUrl);
       const tier = getEffectiveBitratePreference(this.qualityMode);
       const kbps = Number.parseInt(tier, 10) || 320;
@@ -441,49 +620,59 @@ class LocalAudioEngine {
 
     if (!url) {
       const resolved = await this.getOrFetchFallback(track);
+      if (seq !== this.playRequestSeq || this.currentTrackId !== track.id) return;
       if (resolved) {
         url = resolved.url;
         this.publishStreamInfo(resolved);
       } else {
+        this.clearActiveAudioSource();
         this.callbacks?.onPlayStateChange(false);
+        this.callbacks?.onPlaybackError?.(`Audio stream unavailable for "${track.name}"`);
         return;
       }
     }
 
-    if (this.currentTrackId !== track.id || this.audioEl.src !== url) {
-      this.currentTrackId = track.id;
-      this.fallbackAttempted.delete(track.id);
+    if (seq !== this.playRequestSeq || this.currentTrackId !== track.id) return;
+    if (isTrackSwitch || this.audioEl.src !== url) {
       this.audioEl.src = url;
       this.audioEl.currentTime = 0;
     }
 
     this.stallTimer = window.setTimeout(() => {
-      if (this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
-        void this.playFallback(track);
+      if (seq === this.playRequestSeq && this.currentTrackId === track.id && this.audioEl.readyState < 2 && !this.fallbackAttempted.has(track.id)) {
+        void this.playFallback(track, seq);
       }
     }, 9500);
 
     try {
       await this.audioEl.play();
-    } catch {
-      await this.playFallback(track);
+    } catch (err) {
+      if (seq !== this.playRequestSeq || this.currentTrackId !== track.id) return;
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      await this.playFallback(track, seq);
     }
   }
 
   public async resume(): Promise<void> {
+    const seq = ++this.playRequestSeq;
     this.ensureWebAudioGraph();
-    if (this.audioEl.src) {
+    if (this.audioEl.getAttribute('src')) {
       try {
         await this.audioEl.play();
-      } catch {
+      } catch (err) {
+        if (seq !== this.playRequestSeq) return;
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         if (this.currentTrack) {
-          await this.playFallback(this.currentTrack);
+          await this.playFallback(this.currentTrack, seq);
         }
       }
+    } else if (this.currentTrack) {
+      await this.loadAndPlay(this.currentTrack);
     }
   }
 
   public pause(): void {
+    this.playRequestSeq += 1;
     this.clearStallTimer();
     this.audioEl.pause();
   }
