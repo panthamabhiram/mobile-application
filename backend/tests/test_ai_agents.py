@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -151,6 +151,8 @@ class TestVerveAIPrototype(unittest.TestCase):
         with (
             patch("app.agents.verve_graph.music_service.get_home_feeds", new=AsyncMock(return_value=mock_home)),
             patch("app.agents.verve_graph.music_service.search_all", new=AsyncMock(return_value=mock_search)),
+            patch("app.agents.verve_graph.music_service.discover_web_music", new=AsyncMock(return_value=[])),
+            patch("app.agents.verve_graph._gemini_web_discovery_seeds", new=AsyncMock(return_value=([], []))),
         ):
             res = self.client.post(
                 "/api/ai/chat",
@@ -185,9 +187,21 @@ class TestVerveAIPrototype(unittest.TestCase):
         self.assertEqual(health_res.json()["version"], "2.3.0")
 
     def test_search_term_cleanup_cache_invalidation_and_rate_limit(self) -> None:
+        from app.services import gemini_utils
+
         cleaned = verve_graph._extract_catalog_search_terms("Suggest new songs based on my Telugu playlist")
         self.assertIn("Telugu", cleaned)
         self.assertNotIn("Suggest", cleaned)
+
+        mood_cleaned = verve_graph._extract_catalog_search_terms("my mood is too bad can make telugu songs playlist")
+        self.assertTrue(mood_cleaned.lower().startswith("telugu"))
+        self.assertNotIn("mood", mood_cleaned.lower())
+
+        parsed = gemini_utils.parse_gemini_json([
+            {"type": "text", "text": '```json\n{"reply": "Cheer up!\nEnjoy these.", "selected_ids": ["yt-1"]}\n```'}
+        ])
+        self.assertEqual(parsed["selected_ids"], ["yt-1"])
+        self.assertIn("Cheer up!", parsed["reply"])
 
         self.client.post(
             "/api/ai/history/event",
@@ -260,6 +274,7 @@ class TestVerveAIPrototype(unittest.TestCase):
             patch("app.agents.verve_graph._get_gemini_key", return_value=""),
             patch("app.agents.verve_graph.music_service.get_home_feeds", new=AsyncMock(return_value={})),
             patch("app.agents.verve_graph.music_service.search_all", new=AsyncMock(return_value={"tracks": []})),
+            patch("app.agents.verve_graph.music_service.discover_web_music", new=AsyncMock(return_value=[])),
         ):
             res = self.client.post(
                 "/api/ai/chat",
@@ -317,6 +332,166 @@ class TestVerveAIPrototype(unittest.TestCase):
         self.assertEqual(lines[0]["english"], "As long as you are here")
         self.assertEqual(lines[0]["original"], "నువ్వుంటే చాలే")
         self.assertFalse(lyrics_translator.has_non_latin(lines[0]["romanized"]))
+
+    def test_simple_qa_and_history_mood_analysis(self) -> None:
+        # 1. Pure factual Q&A should answer directly with 0 forced playlist tracks
+        with patch("app.agents.verve_graph._get_gemini_key", return_value=""):
+            r_hi = self.client.post("/api/ai/chat", json={"query": "Hi there!", "agentMode": "auto"})
+        self.assertEqual(r_hi.status_code, 200)
+        b_hi = r_hi.json()
+        self.assertTrue(b_hi["grounding_ok"])
+        self.assertEqual(b_hi["tracks"], [])
+        self.assertIn("Verve AI DJ", b_hi["reply"])
+        self.assertNotIn("New Released One", [s["agent"] for s in b_hi["trace_steps"]])
+
+        # Mocked Gemini Q&A answer returns direct response without forcing random songs
+        fake_llm = MagicMock()
+        fake_llm.ainvoke = AsyncMock(
+            return_value=MagicMock(content='{"reply": "Butta Bomma was sung by Armaan Malik for Ala Vaikunthapurramuloo.", "selected_ids": []}')
+        )
+        with (
+            patch("app.agents.verve_graph._get_gemini_key", return_value="fake-key"),
+            patch("app.agents.verve_graph.gemini_utils.create_gemini_llm", return_value=fake_llm),
+        ):
+            r_qa = self.client.post("/api/ai/chat", json={"query": "Who sang Butta Bomma?", "agentMode": "auto"})
+        self.assertEqual(r_qa.status_code, 200)
+        b_qa = r_qa.json()
+        self.assertTrue(b_qa["grounding_ok"])
+        self.assertEqual(b_qa["tracks"], [])
+        self.assertIn("Armaan Malik", b_qa["reply"])
+
+        # 2. History mood comparison Q&A should identify sad vs uplifting tracks in recent plays
+        self.client.post(
+            "/api/ai/history/event",
+            json={
+                "trackId": "hist-sad-1",
+                "title": "Yeh Fitoor Mera (Sad Unplugged)",
+                "artists": "Arijit Singh",
+                "durationMs": 220000,
+                "msPlayed": 180000,
+            },
+        )
+        self.client.post(
+            "/api/ai/history/event",
+            json={
+                "trackId": "hist-good-1",
+                "title": "Naatu Naatu Dance Mix",
+                "artists": "Rahul Sipligunj",
+                "durationMs": 215000,
+                "msPlayed": 190000,
+            },
+        )
+        with patch("app.agents.verve_graph._get_gemini_key", return_value=""):
+            r_cmp = self.client.post(
+                "/api/ai/chat",
+                json={"query": "Which songs in my recent plays are sad vs good?", "agentMode": "auto"},
+            )
+        self.assertEqual(r_cmp.status_code, 200)
+        b_cmp = r_cmp.json()
+        self.assertTrue(b_cmp["grounding_ok"])
+        self.assertIn("Naatu Naatu Dance Mix", b_cmp["reply"])
+        self.assertIn("Yeh Fitoor Mera", b_cmp["reply"])
+
+    def test_bad_mood_energetic_and_telugu_web_discovery(self) -> None:
+        # Seed recent plays containing a sad Hindi track and an energetic Telugu track
+        self.client.post(
+            "/api/ai/history/event",
+            json={
+                "trackId": "recent-sad-hi",
+                "title": "Yeh Fitoor Mera",
+                "artists": "Arijit Singh",
+                "album": "Fitoor",
+                "durationMs": 240000,
+                "msPlayed": 200000,
+            },
+        )
+        self.client.post(
+            "/api/ai/history/event",
+            json={
+                "trackId": "recent-upbeat-te",
+                "title": "Naatu Naatu",
+                "artists": "Rahul Sipligunj, Kaala Bhairava",
+                "album": "RRR (Telugu)",
+                "durationMs": 215000,
+                "msPlayed": 190000,
+            },
+        )
+
+        web_discover_mock = AsyncMock(
+            return_value=[
+                {
+                    "id": "saavn-te-energetic-1",
+                    "name": "Ramuloo Ramulaa",
+                    "artists": [{"id": "a1", "name": "Anurag Kulkarni", "uri": ""}],
+                    "albumName": "Ala Vaikunthapurramuloo",
+                    "duration_ms": 280000,
+                    "language": "telugu",
+                    "source": "saavn",
+                    "images": [{"url": "https://example.com/ramuloo.jpg"}],
+                },
+                {
+                    "id": "saavn-eng-upbeat-1",
+                    "name": "Can't Stop the Feeling!",
+                    "artists": [{"id": "a2", "name": "Justin Timberlake", "uri": ""}],
+                    "albumName": "Trolls",
+                    "duration_ms": 236000,
+                    "language": "english",
+                    "source": "saavn",
+                    "images": [{"url": "https://example.com/cantstop.jpg"}],
+                },
+                {
+                    "id": "saavn-hi-other-1",
+                    "name": "Tum Hi Ho",
+                    "artists": [{"id": "a3", "name": "Arijit Singh", "uri": ""}],
+                    "albumName": "Aashiqui 2",
+                    "duration_ms": 260000,
+                    "language": "hindi",
+                    "source": "saavn",
+                    "images": [{"url": "https://example.com/tumhiho.jpg"}],
+                },
+            ]
+        )
+
+        # Simulate malformed Gemini control character failure to ensure clean recovery and zero error text leak
+        broken_llm = MagicMock()
+        broken_llm.ainvoke = AsyncMock(side_effect=ValueError("Invalid control character at line 2"))
+
+        with (
+            patch("app.agents.verve_graph._get_gemini_key", return_value="fake-key"),
+            patch("app.agents.verve_graph.gemini_utils.create_gemini_llm", return_value=broken_llm),
+            patch("app.agents.verve_graph.music_service.get_home_feeds", new=AsyncMock(return_value={})),
+            patch("app.agents.verve_graph.music_service.search_all", new=AsyncMock(return_value={"tracks": []})),
+            patch("app.agents.verve_graph.music_service.discover_web_music", new=web_discover_mock),
+        ):
+            r_te = self.client.post(
+                "/api/ai/chat",
+                json={"query": "my mood is too bad can make telugu songs playlist", "agentMode": "auto"},
+            )
+            self.assertEqual(r_te.status_code, 200)
+            b_te = r_te.json()
+            self.assertTrue(b_te["grounding_ok"])
+            self.assertNotIn("Fallback scorer", b_te["reply"])
+            self.assertNotIn("Invalid control character", b_te["reply"])
+            te_ids = [t["id"] for t in b_te["tracks"]]
+            self.assertIn("saavn-te-energetic-1", te_ids)
+            # Explicit Hindi web result must not leak into Telugu playlist
+            self.assertNotIn("saavn-hi-other-1", te_ids)
+
+            r_en = self.client.post(
+                "/api/ai/chat",
+                json={
+                    "query": "my mood is too bad and can you give some good energetic music from the web",
+                    "agentMode": "auto",
+                },
+            )
+            self.assertEqual(r_en.status_code, 200)
+            b_en = r_en.json()
+            self.assertTrue(b_en["grounding_ok"])
+            en_ids = [t["id"] for t in b_en["tracks"]]
+            # Sad recent play must be filtered out when asking for good energetic uplift
+            self.assertNotIn("recent-sad-hi", en_ids)
+            self.assertIn("saavn-eng-upbeat-1", en_ids)
+            web_discover_mock.assert_called()
 
 
 if __name__ == "__main__":

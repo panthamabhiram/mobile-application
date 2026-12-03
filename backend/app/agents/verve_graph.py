@@ -12,7 +12,7 @@ import operator
 import os
 import random
 import time
-from typing import Annotated, Any, Dict, List, Optional, TypedDict
+from typing import Annotated, Any, Dict, List, Optional, Set, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langsmith import traceable
@@ -72,8 +72,11 @@ def _normalize_track_card(raw: Dict[str, Any], source_agent: str, reason: str) -
         "playCount": int(raw.get("playCount") or 500000),
         "images": images,
         "accentColor": accent,
+        "previewUrl": str(raw.get("previewUrl") or f"/api/stream/{tid}"),
         "releaseDate": raw.get("releaseDate"),
         "genre": raw.get("genre"),
+        "language": str(raw.get("language") or "").strip().lower(),
+        "curatedPlaylist": str(raw.get("curatedPlaylist") or "").strip(),
         "source": raw.get("source") or "youtube",
         "synth": raw.get("synth") or {"bpm": 108, "rootMidi": 60, "chords": [[60, 64, 67]], "style": "lofi"},
         "lyrics": raw.get("lyrics") or [],
@@ -90,6 +93,7 @@ class VerveAgentState(TypedDict):
     user_id: str
     query: str
     agent_mode: str
+    intent: str
     liked_tracks: List[Dict[str, Any]]
     retry_count: int
     route_targets: List[str]
@@ -102,13 +106,66 @@ class VerveAgentState(TypedDict):
     trace_steps: Annotated[List[Dict[str, Any]], operator.add]
 
 
+def _classify_query_intent(raw_query: str, agent_mode: str) -> str:
+    q = (raw_query or "").strip().lower()
+    if agent_mode in ("history_only", "new_releases_only"):
+        return "playlist"
+
+    playlist_or_mood_cues = (
+        "playlist", "queue", "play ", "make ", "create ", "build ", "give ", "suggest",
+        "recommend", "discover", "mix", "vibe", "mood", "energetic", "energy", "upbeat",
+        "uplifting", "chill", "lofi", "workout", "gym", "party", "cheer me up",
+        "feel good", "latest", "trending", "fresh", "drops", "drop ", "surprise",
+        "liked", "favorite", "favourite", "saved",
+    )
+    has_action_cue = any(cue in q for cue in playlist_or_mood_cues)
+
+    history_analysis_cues = (
+        "sad songs", "good songs", "sad or", "sad vs", "identify", "analyze", "analyse",
+        "what did i listen", "what have i played", "what songs did i",
+    )
+    if any(k in q for k in ("recent", "history", "played", "plays")) and any(k in q for k in history_analysis_cues) and not any(
+        k in q for k in ("make", "create", "build", "playlist", "give", "suggest", "recommend")
+    ):
+        return "qa_history"
+
+    greeting_exact = {
+        "hi", "hello", "hey", "hii", "yo", "sup", "good morning", "good evening",
+        "good afternoon", "thanks", "thank you", "ok", "okay", "help",
+        "hi there", "hello there", "hey there", "how are you", "who are you",
+        "what can you do", "nice to meet you",
+    }
+    clean_stripped = q.strip("?!., ")
+    words = clean_stripped.split()
+    if clean_stripped in greeting_exact or (
+        words and len(words) <= 5 and words[0] in {"hi", "hello", "hey", "hii", "yo"} and not has_action_cue
+    ):
+        return "qa_general"
+
+    qa_starters = (
+        "who ", "what is ", "what are ", "what does ", "why ", "how ", "when ",
+        "where ", "tell me about ", "explain ", "meaning of ", "difference between ",
+        "can you explain", "do you know", "are you ", "who's ", "what's ",
+    )
+    is_factual_question = q.startswith(qa_starters) or ("?" in q and not has_action_cue)
+    if is_factual_question and not any(
+        k in q for k in ("playlist", "make ", "create ", "build ", "give me", "play ", "suggest", "recommend", "mix", "queue")
+    ):
+        return "qa_general"
+
+    return "playlist"
+
+
 @traceable(name="Router", run_type="chain")
 def router_node(state: VerveAgentState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     mode = (state.get("agent_mode") or "auto").lower().strip()
     q = (state.get("query") or "").lower()
+    intent = _classify_query_intent(q, mode)
 
-    if mode == "history_only":
+    if intent == "qa_general":
+        targets = ["playlist_builder"]
+    elif mode == "history_only" or intent == "qa_history":
         targets = ["history_search"]
     elif mode == "new_releases_only":
         targets = ["new_released_one"]
@@ -118,50 +175,35 @@ def router_node(state: VerveAgentState) -> Dict[str, Any]:
         wants_history = any(
             k in q
             for k in (
-                "last",
-                "yesterday",
-                "today",
-                "seconds",
-                "ago",
-                "history",
-                "recent",
-                "played",
-                "my playlist",
-                "like i",
-                "liked",
-                "favorite",
-                "favourite",
-                "saved",
-                "my vibe",
-                "surprise",
+                "last", "yesterday", "today", "seconds", "ago", "history", "recent",
+                "played", "plays", "my playlist", "like i", "liked", "favorite", "favourite",
+                "saved", "my vibe", "surprise", "not only", "blend",
             )
         )
-        wants_new = any(
+        wants_web = any(
             k in q
             for k in (
-                "new",
-                "latest",
-                "release",
-                "released",
-                "fresh",
-                "trending",
-                "2025",
-                "2026",
-                "drop",
-                "discover",
-                "suggest",
-                "recommend",
+                "new", "latest", "release", "released", "fresh", "trending", "2025", "2026",
+                "drop", "discover", "suggest", "recommend", "make", "create", "build",
+                "give", "playlist", "separate", "web", "website", "websites", "internet",
+                "mood", "energetic", "energy", "upbeat", "uplifting", "happy", "cheer",
+                "chill", "workout", "gym", "different", "good",
             )
-        )
-        if wants_history and not wants_new:
+        ) or bool(_detect_requested_languages(q))
+        if wants_history and not wants_web:
             targets = ["history_search"]
-        elif wants_new and not wants_history:
-            targets = ["new_released_one"]
+        elif wants_web and not wants_history:
+            # Also pull history if mood/music ask can benefit from blending, unless user specifically asked for separate/web-only
+            if any(k in q for k in ("separate", "only from web", "not from recent", "fresh", "new")):
+                targets = ["new_released_one"]
+            else:
+                targets = ["history_search", "new_released_one"]
         else:
             targets = ["history_search", "new_released_one"]
 
     ms = int((time.perf_counter() - t0) * 1000)
     return {
+        "intent": intent,
         "route_targets": targets,
         "trace_steps": [
             {
@@ -169,7 +211,7 @@ def router_node(state: VerveAgentState) -> Dict[str, Any]:
                 "status": "ok",
                 "duration_ms": ms,
                 "candidate_count": len(targets),
-                "detail": f"Dispatched to {', '.join(targets)}",
+                "detail": f"Intent={intent} -> dispatched to {', '.join(targets)}",
             }
         ],
     }
@@ -288,23 +330,246 @@ def history_search_node(state: VerveAgentState) -> Dict[str, Any]:
     }
 
 
+_LANGUAGE_BUCKETS = {
+    "telugu": ("Latest Telugu", "teluguLatest"),
+    "tollywood": ("Latest Telugu", "teluguLatest"),
+    "hindi": ("Latest Hindi", "hindiLatest"),
+    "bollywood": ("Latest Hindi", "hindiLatest"),
+    "tamil": ("Latest Tamil", "tamilLatest"),
+    "kollywood": ("Latest Tamil", "tamilLatest"),
+    "english": ("Global Trending", "globalHits"),
+    "global": ("Global Trending", "globalHits"),
+}
+
+_LANG_ALIAS_TO_CANONICAL = {
+    "tollywood": "telugu",
+    "bollywood": "hindi",
+    "kollywood": "tamil",
+}
+
+_SAD_TRACK_KEYWORDS = (
+    "sad", "heartbreak", "breakup", "broke", "broken", "pain", "alone", "lonely",
+    "cry", "crying", "tears", "sorrow", "melancholy", "fitoor", "judaa", "tadap",
+    "bewafa", "bekhayali", "channa mereya", "humdard", "agar tum", "tujhe kitna",
+    "barbaad", "viraham", "badmind", "unplugged", "slowed", "reverb", "grief",
+)
+
+_ENERGETIC_TRACK_KEYWORDS = (
+    "dance", "party", "naatu", "kurchi", "ramuloo", "butta bomma", "seeti",
+    "fear song", "dhoom", "mass", "energy", "energetic", "upbeat", "happy",
+    "levitating", "blinding lights", "uptown funk", "cant stop", "can't stop",
+    "workout", "gym", "pump", "dj", "remix", "peppy", "groove", "vibe",
+    "chuttamalle", "arabic kuthu", "jigelu", "blockbuster", "celebration",
+)
+
+
+def _detect_requested_languages(raw_query: str) -> List[str]:
+    q_low = (raw_query or "").lower()
+    langs = [
+        "telugu",
+        "hindi",
+        "tamil",
+        "kannada",
+        "malayalam",
+        "punjabi",
+        "marathi",
+        "bengali",
+        "english",
+        "bollywood",
+        "tollywood",
+        "kollywood",
+        "kpop",
+    ]
+    return [lang for lang in langs if lang in q_low]
+
+
+def _canonical_requested_langs(requested_langs: List[str]) -> Set[str]:
+    return {_LANG_ALIAS_TO_CANONICAL.get(l.lower(), l.lower()) for l in requested_langs if l}
+
+
+def _track_matches_sad_heuristic(track: Dict[str, Any]) -> bool:
+    blob = " ".join([
+        str(track.get("name") or ""),
+        str(track.get("albumName") or ""),
+        str(track.get("genre") or ""),
+        " ".join(str(a.get("name") or "") for a in (track.get("artists") or []) if isinstance(a, dict)),
+    ]).lower()
+    return any(k in blob for k in _SAD_TRACK_KEYWORDS)
+
+
+def _track_matches_energetic_heuristic(track: Dict[str, Any]) -> bool:
+    blob = " ".join([
+        str(track.get("name") or ""),
+        str(track.get("albumName") or ""),
+        str(track.get("curatedPlaylist") or ""),
+        str(track.get("reason") or ""),
+    ]).lower()
+    return any(k in blob for k in _ENERGETIC_TRACK_KEYWORDS)
+
+
+def _track_language_compatible(track: Dict[str, Any], canonical_langs: Set[str]) -> bool:
+    if not canonical_langs:
+        return True
+    explicit_lang = str(track.get("language") or "").strip().lower()
+    if explicit_lang:
+        return explicit_lang in canonical_langs
+    blob = " ".join([
+        str(track.get("name") or ""),
+        str(track.get("albumName") or ""),
+        str(track.get("genre") or ""),
+        str(track.get("reason") or ""),
+        str(track.get("curatedPlaylist") or ""),
+    ]).lower()
+    other_langs = {"telugu", "hindi", "tamil", "punjabi", "kannada", "malayalam", "english", "kpop"} - canonical_langs
+    for other in other_langs:
+        if other in blob and not any(req in blob for req in canonical_langs):
+            return False
+    return True
+
+
+def _analyze_mood_profile(raw_query: str) -> Dict[str, Any]:
+    q_low = (raw_query or "").lower()
+    explicit_sad = any(k in q_low for k in ("sad song", "sad songs", "sad playlist", "heartbreak", "breakup", "melancholy"))
+    bad_mood = any(k in q_low for k in ("bad", "low", "down", "upset", "depressed", "terrible", "mood off", "cheer", "stressed"))
+    wants_energetic = any(k in q_low for k in ("energetic", "energy", "upbeat", "uplifting", "pump", "workout", "gym", "party", "dance", "peppy", "happy"))
+    wants_chill = any(k in q_low for k in ("chill", "relax", "sleep", "calm", "lofi", "peaceful"))
+    wants_web_separate = any(k in q_low for k in ("web", "website", "websites", "internet", "online", "separate", "different", "entire"))
+
+    if wants_energetic or (bad_mood and any(k in q_low for k in ("good", "energetic", "boost", "cheer"))):
+        target_mood = "uplifting_energetic"
+    elif bad_mood and not explicit_sad:
+        target_mood = "uplifting_feelgood"
+    elif explicit_sad:
+        target_mood = "sad_melancholy"
+    elif wants_chill:
+        target_mood = "chill_relaxing"
+    else:
+        target_mood = "general"
+
+    return {
+        "target_mood": target_mood,
+        "wants_energetic": wants_energetic,
+        "is_bad_mood": bad_mood,
+        "wants_web_separate": wants_web_separate,
+    }
+
+
 def _extract_catalog_search_terms(raw_query: str) -> str:
-    """Strip conversational phrasing so New Released One queries live catalogs accurately."""
+    """Extract focused language, mood, and artist keywords for live catalog search."""
     stop_words = {
-        "what", "did", "i", "listen", "to", "played", "play", "suggest", "recommend",
+        "what", "did", "i", "im", "am", "is", "are", "was", "were", "be", "been",
+        "listen", "to", "played", "play", "suggest", "recommend", "make", "create",
+        "build", "give", "want", "need", "help", "can", "could", "would", "will",
         "songs", "song", "music", "tracks", "track", "based", "on", "my", "recent",
         "history", "playlist", "playlists", "mixed", "mix", "with", "new", "drops",
         "drop", "release", "releases", "released", "latest", "fresh", "from", "the",
         "and", "or", "for", "me", "some", "good", "please", "yesterday", "today", "last",
-        "night", "days", "seconds", "ago", "back", "in", "can", "you", "just", "give",
+        "night", "days", "seconds", "ago", "back", "in", "you", "just", "mood", "feel",
+        "feeling", "too", "very", "so", "really", "bad", "sad", "low", "down", "upset",
         "surprise", "liked", "favorite", "favorites", "favourite", "saved", "of", "a",
-        "if", "suppose",
+        "if", "suppose", "separate", "entire", "web", "website", "websites", "different",
+        "kinds", "kind", "things", "through", "not", "only", "also", "should", "got", "it",
     }
     words = [w.strip(".,?!\"'") for w in (raw_query or "").split()]
-    kept = [w for w in words if w and w.lower() not in stop_words]
-    if kept:
-        return f"{' '.join(kept[:5])} latest songs"
+    lang_set = set(_detect_requested_languages(raw_query))
+    lang_words = [w for w in words if w.lower() in lang_set]
+    other_words = [w for w in words if w and w.lower() not in stop_words and w.lower() not in lang_set]
+
+    mood_profile = _analyze_mood_profile(raw_query)
+    target_mood = mood_profile["target_mood"]
+    mood_hint = ""
+    if target_mood == "uplifting_energetic":
+        mood_hint = "high energy upbeat feel good dance"
+    elif target_mood == "uplifting_feelgood":
+        mood_hint = "feel good uplifting melody"
+    elif target_mood == "chill_relaxing":
+        mood_hint = "chill melody"
+    elif target_mood == "sad_melancholy":
+        mood_hint = "emotional soulful melody"
+
+    ordered = lang_words + other_words
+    if ordered or mood_hint:
+        core = " ".join(ordered[:4])
+        parts = [p for p in (core, mood_hint, "songs") if p]
+        return " ".join(parts)
     return "latest trending songs 2026"
+
+
+def _build_web_search_queries(raw_query: str, requested_langs: List[str], mood_profile: Dict[str, Any]) -> tuple[List[str], List[str]]:
+    primary_search = _extract_catalog_search_terms(raw_query)
+    lang_prefix = " ".join(requested_langs[:2]).strip()
+    target_mood = mood_profile["target_mood"]
+
+    song_queries: List[str] = [primary_search]
+    playlist_queries: List[str] = []
+
+    if target_mood == "uplifting_energetic":
+        if lang_prefix:
+            song_queries.extend([
+                f"{lang_prefix} upbeat energetic dance party songs",
+                f"{lang_prefix} feel good positive vibe hits",
+            ])
+            playlist_queries.extend([
+                f"{lang_prefix} feel good energetic songs",
+                f"{lang_prefix} dance party hits",
+            ])
+        else:
+            song_queries.extend([
+                "high energy feel good upbeat pop dance hits",
+                "energetic mood booster happy workout songs",
+            ])
+            playlist_queries.extend([
+                "high energy mood booster happy songs",
+                "feel good upbeat energetic hits",
+            ])
+    elif target_mood == "uplifting_feelgood":
+        if lang_prefix:
+            song_queries.extend([
+                f"{lang_prefix} feel good happy melodies",
+                f"{lang_prefix} energetic uplifting hits",
+            ])
+            playlist_queries.extend([f"{lang_prefix} feel good songs"])
+        else:
+            song_queries.extend([
+                "feel good uplifting happy hits",
+                "positive energy mood booster songs",
+            ])
+            playlist_queries.extend(["feel good mood booster songs"])
+    elif target_mood == "chill_relaxing":
+        prefix = f"{lang_prefix} " if lang_prefix else ""
+        song_queries.append(f"{prefix}chill acoustic relaxing melody songs".strip())
+        playlist_queries.append(f"{prefix}chill relaxing songs".strip())
+    elif lang_prefix:
+        song_queries.append(f"{lang_prefix} top popular trending songs")
+        playlist_queries.append(f"{lang_prefix} top hits playlist")
+    else:
+        playlist_queries.append(f"{primary_search} playlist")
+
+    return list(dict.fromkeys(song_queries))[:3], list(dict.fromkeys(playlist_queries))[:2]
+
+
+async def _gemini_web_discovery_seeds(query: str, requested_langs: List[str], mood_profile: Dict[str, Any]) -> tuple[List[str], List[str]]:
+    gemini_key = _get_gemini_key()
+    if not gemini_key:
+        return [], []
+    try:
+        llm = gemini_utils.create_gemini_llm(gemini_key, temperature=0.35, timeout=6)
+        lang_text = ", ".join(requested_langs) if requested_langs else "any popular global + Indian languages matching the query"
+        target_mood = mood_profile.get("target_mood", "general")
+        prompt = (
+            "You are a music web discovery planner. Return ONLY compact single-line JSON with NO markdown and NO newlines inside strings:\n"
+            "{\"web_queries\": [\"2 concise search phrases\"], \"seed_songs\": [\"up to 6 real famous Song Title Artist names\"]}\n"
+            f"Rules: Target mood={target_mood}. Target language={lang_text}. "
+            "If user is in a bad/low mood and did NOT ask for sad songs, choose genuinely UPLIFTING, ENERGIZING, HAPPY songs — NEVER sad or heartbreak songs.\n"
+            f"User request: {query}"
+        )
+        msg = await asyncio.wait_for(llm.ainvoke(prompt), timeout=6.5)
+        parsed = gemini_utils.parse_gemini_json(msg.content)
+        wq = [str(x).strip() for x in (parsed.get("web_queries") or []) if str(x).strip()][:2]
+        seeds = [str(x).strip() for x in (parsed.get("seed_songs") or []) if str(x).strip()][:6]
+        return wq, seeds
+    except Exception:
+        return [], []
 
 
 @traceable(name="New Released One", run_type="tool")
@@ -318,57 +583,106 @@ async def new_released_one_node(state: VerveAgentState) -> Dict[str, Any]:
     candidates: List[Dict[str, Any]] = []
     seen: set[str] = set()
 
-    # Fetch live latest feeds and targeted catalog search concurrently when release discovery is needed
-    is_release_ask = any(w in query.lower() for w in ("new", "latest", "release", "fresh", "trending", "drop")) or retry > 0
+    requested_langs = _detect_requested_languages(query)
+    canonical_langs = _canonical_requested_langs(requested_langs)
+    mood_profile = _analyze_mood_profile(query)
+    is_release_ask = (
+        any(w in query.lower() for w in ("new", "latest", "release", "fresh", "trending", "drop"))
+        or bool(requested_langs)
+        or retry > 0
+    )
     search_terms = _extract_catalog_search_terms(query) if retry == 0 else "trending hits latest songs"
+    web_song_qs, web_pl_qs = _build_web_search_queries(query, requested_langs, mood_profile)
+
+    plan_coro = (
+        _gemini_web_discovery_seeds(query, requested_langs, mood_profile)
+        if retry == 0
+        else asyncio.sleep(0, result=([], []))
+    )
 
     if is_release_ask:
-        feeds_res, search_res = await asyncio.gather(
+        feeds_res, search_res, plan_res = await asyncio.gather(
             music_service.get_home_feeds(),
             music_service.search_all(search_terms),
+            plan_coro,
             return_exceptions=True,
         )
     else:
         feeds_res = None
+        search_res, plan_res = await asyncio.gather(
+            music_service.search_all(search_terms),
+            plan_coro,
+            return_exceptions=True,
+        )
+
+    extra_queries, seed_songs = plan_res if isinstance(plan_res, tuple) else ([], [])
+    merged_song_qs = list(dict.fromkeys(extra_queries + web_song_qs))[:3]
+
+    web_tracks_res: Any = []
+    if hasattr(music_service, "discover_web_music"):
         try:
-            search_res = await music_service.search_all(search_terms)
-        except Exception as exc:
-            search_res = exc
+            web_tracks_res = await music_service.discover_web_music(
+                song_queries=merged_song_qs,
+                playlist_queries=web_pl_qs,
+                requested_langs=list(canonical_langs),
+                seed_queries=seed_songs,
+                limit=22,
+            )
+        except Exception:
+            web_tracks_res = []
 
-    if isinstance(feeds_res, dict):
-        for bucket_name, tracks in (
-            ("Latest Telugu", feeds_res.get("teluguLatest") or []),
-            ("Latest Hindi", feeds_res.get("hindiLatest") or []),
-            ("Latest Tamil", feeds_res.get("tamilLatest") or []),
-            ("Global Trending", feeds_res.get("globalHits") or feeds_res.get("globalTop") or []),
-        ):
-            for raw in tracks:
-                tid = str(raw.get("id") or "")
-                if not tid or tid in seen or tid in skipped:
-                    continue
-                seen.add(tid)
-                rag_memory.index_track_vector(raw)
-                candidates.append(_normalize_track_card(raw, "New Released One", f"{bucket_name} release"))
+    def _push_candidate(raw: Dict[str, Any], default_reason: str) -> None:
+        tid = str(raw.get("id") or "")
+        if not tid or tid in seen or tid in skipped:
+            return
+        if not _track_language_compatible(raw, canonical_langs):
+            return
+        seen.add(tid)
+        rag_memory.index_track_vector(raw)
+        pl_name = str(raw.get("curatedPlaylist") or "").strip()
+        reason = f"From web playlist: {pl_name}" if pl_name else default_reason
+        candidates.append(_normalize_track_card(raw, "New Released One", reason))
 
+    # 1. Multi-source web discovery tracks first (JioSaavn + YTMusic multi-query + curated playlists + iTunes/Gemini seeds)
+    if isinstance(web_tracks_res, list):
+        for raw in web_tracks_res:
+            if isinstance(raw, dict):
+                _push_candidate(raw, "Discovered from web music search")
+
+    # 2. Live search_all results
     if isinstance(search_res, dict):
         for raw in search_res.get("tracks") or []:
-            tid = str(raw.get("id") or "")
-            if not tid or tid in seen or tid in skipped:
-                continue
-            seen.add(tid)
-            rag_memory.index_track_vector(raw)
-            candidates.append(_normalize_track_card(raw, "New Released One", "Trending hit for you"))
+            _push_candidate(raw, "Trending hit for you")
+
+    # 3. Language-matched fresh release feeds
+    if isinstance(feeds_res, dict):
+        selected_buckets = []
+        for lang in requested_langs:
+            bucket = _LANGUAGE_BUCKETS.get(lang)
+            if bucket and bucket not in selected_buckets:
+                selected_buckets.append(bucket)
+        if not selected_buckets:
+            selected_buckets = [
+                ("Latest Telugu", "teluguLatest"),
+                ("Latest Hindi", "hindiLatest"),
+                ("Latest Tamil", "tamilLatest"),
+                ("Global Trending", "globalHits"),
+            ]
+        for bucket_name, feed_key in selected_buckets:
+            tracks = feeds_res.get(feed_key) or ([] if feed_key != "globalHits" else feeds_res.get("globalTop") or [])
+            for raw in tracks:
+                _push_candidate(raw, f"{bucket_name} release")
 
     ms = int((time.perf_counter() - t0) * 1000)
     return {
-        "new_release_candidates": candidates[:14],
+        "new_release_candidates": candidates[:24],
         "trace_steps": [
             {
                 "agent": "New Released One",
                 "status": "ok" if candidates else "empty",
                 "duration_ms": ms,
-                "candidate_count": len(candidates[:14]),
-                "detail": f"Fetched {len(candidates[:14])} verified playable tracks",
+                "candidate_count": len(candidates[:24]),
+                "detail": f"Web & catalog discovery fetched {len(candidates[:24])} verified playable tracks",
             }
         ],
     }
@@ -381,18 +695,37 @@ def _deterministic_playlist_summary(query: str, tracks: List[Dict[str, Any]], sk
     liked_cnt = sum(1 for t in tracks if "liked" in str(t.get("reason") or "").lower())
     new_cnt = sum(1 for t in tracks if t.get("source_agent") == "New Released One")
     if liked_cnt and new_cnt:
-        msg = f"Built a {len(tracks)}-song mix blending your Liked Songs with fresh picks for \"{query}\"."
+        msg = f"Built a {len(tracks)}-song mix blending your Liked Songs with fresh web picks for \"{query}\"."
     elif liked_cnt:
         msg = f"Put together {len(tracks)} songs from your Liked Songs and recent favorites—press play whenever you're ready."
     elif hist_cnt and new_cnt:
-        msg = f"Queued {len(tracks)} songs for \"{query}\"—blending your recent favorites with fresh releases."
+        msg = f"Queued {len(tracks)} songs for \"{query}\"—blending fitting recent favorites with fresh web discoveries."
     elif hist_cnt:
         msg = f"Brought back {len(tracks)} songs matching \"{query}\" from what you played earlier."
     else:
-        msg = f"Turned up {len(tracks)} fresh picks for \"{query}\"—ready to press play."
+        msg = f"Turned up {len(tracks)} fresh picks from across web music catalogs for \"{query}\"—ready to press play."
     if skipped_count:
         msg += f" ({skipped_count} skipped song(s) left out.)"
     return msg
+
+
+def _deterministic_qa_reply(query: str, hist_items: List[Dict[str, Any]], intent: str) -> str:
+    if intent == "qa_history":
+        if not hist_items:
+            return "You don't have enough recent listening history yet for me to analyze. Play a few songs first and ask me again!"
+        sad_names = [t["name"] for t in hist_items if _track_matches_sad_heuristic(t)]
+        good_names = [t["name"] for t in hist_items if not _track_matches_sad_heuristic(t)]
+        parts = []
+        if good_names:
+            parts.append(f"Uplifting / good-vibe tracks in your recent plays: {', '.join(good_names[:5])}.")
+        if sad_names:
+            parts.append(f"Slower / emotional songs to skip when you want positive energy: {', '.join(sad_names[:5])}.")
+        return " ".join(parts) if parts else f"Recent plays include: {', '.join(t['name'] for t in hist_items[:5])}."
+
+    q_low = (query or "").strip().lower()
+    if any(g in q_low for g in ("hi", "hello", "hey", "morning", "evening", "help")):
+        return "Hey! I'm Verve AI DJ. Ask me to build mood or language playlists from your history + the web, analyze your recent plays, or answer any music question."
+    return "Ask me anything about artists, songs, or your mood—or tell me what kind of playlist you want and I'll search across the web for you."
 
 
 @traceable(name="Playlist Builder", run_type="chain")
@@ -400,6 +733,7 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
     t0 = time.perf_counter()
     uid = state["user_id"]
     query = state["query"]
+    intent = state.get("intent") or "playlist"
     skipped = db.get_skipped_track_ids(uid)
 
     merged_pool: List[Dict[str, Any]] = []
@@ -412,22 +746,95 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
         verified_by_id[tid] = src
         merged_pool.append(src)
 
-    # Interleave History Search & New Released One for balanced diversity in mixed mode
+    # Pure conversational / trivia Q&A path — answer clearly without forcing random songs
+    if intent == "qa_general":
+        reply = _deterministic_qa_reply(query, [], intent)
+        engine_mode = "local-qa + langgraph"
+        gemini_key = _get_gemini_key()
+        if gemini_key:
+            try:
+                model_name = gemini_utils.get_gemini_model()
+                llm = gemini_utils.create_gemini_llm(gemini_key, temperature=0.35, timeout=12)
+                prompt = (
+                    "You are Verve AI DJ, a helpful, knowledgeable music assistant. Answer the user's question clearly and directly in 2-4 concise sentences.\n"
+                    "Return ONLY single-line valid JSON with NO raw newlines inside string values, using keys \"reply\" and \"selected_ids\" ([]).\n\n"
+                    f"User Question: {query}"
+                )
+                ai_msg = await llm.ainvoke(prompt)
+                parsed = gemini_utils.parse_gemini_json(ai_msg.content)
+                if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
+                    reply = parsed["reply"].strip()
+                engine_mode = f"{model_name} + langgraph"
+            except Exception as exc:
+                print(f"[verve-ai] Gemini QA fallback used: {exc}")
+
+        ms = int((time.perf_counter() - t0) * 1000)
+        return {
+            "final_tracks": [],
+            "assistant_reply": reply,
+            "grounding_ok": True,
+            "engine_mode": engine_mode,
+            "retry_count": state.get("retry_count", 0),
+            "trace_steps": [
+                {
+                    "agent": "Playlist Builder",
+                    "status": "qa-answered",
+                    "duration_ms": ms,
+                    "candidate_count": 0,
+                    "detail": "Answered user question directly without forcing unwanted tracks",
+                }
+            ],
+        }
+
     hist_items = [t for t in merged_pool if t.get("source_agent") == "History Search"]
     new_items = [t for t in merged_pool if t.get("source_agent") == "New Released One"]
-    interleaved: List[Dict[str, Any]] = []
-    for i in range(max(len(hist_items), len(new_items))):
-        if i < len(hist_items):
-            interleaved.append(hist_items[i])
-        if i < len(new_items):
-            interleaved.append(new_items[i])
+    requested_langs = _detect_requested_languages(query)
+    canonical_langs = _canonical_requested_langs(requested_langs)
+    mood_profile = _analyze_mood_profile(query)
+    target_mood = mood_profile["target_mood"]
 
-    final_tracks: List[Dict[str, Any]] = interleaved[:10]
-    assistant_reply = _deterministic_playlist_summary(query, final_tracks, len(skipped))
+    # Classify & filter history vs web items for mood & language appropriateness
+    good_hist = [
+        t for t in hist_items
+        if _track_language_compatible(t, canonical_langs)
+        and not (target_mood in ("uplifting_energetic", "uplifting_feelgood") and _track_matches_sad_heuristic(t))
+    ]
+    if target_mood == "uplifting_energetic":
+        energetic_first_hist = sorted(good_hist, key=lambda t: not _track_matches_energetic_heuristic(t))
+        energetic_first_new = sorted(new_items, key=lambda t: not _track_matches_energetic_heuristic(t))
+    else:
+        energetic_first_hist = good_hist
+        energetic_first_new = new_items
+
+    # Prioritize web discoveries ahead of history when user asks for specific language, bad-mood uplift, or separate web mix
+    prioritize_web = bool(canonical_langs) or mood_profile["wants_web_separate"] or target_mood in ("uplifting_energetic", "uplifting_feelgood")
+    interleaved: List[Dict[str, Any]] = []
+    if intent == "qa_history":
+        interleaved = hist_items[:18]
+        final_tracks: List[Dict[str, Any]] = []
+        assistant_reply = _deterministic_qa_reply(query, hist_items, intent)
+    elif prioritize_web and energetic_first_new:
+        capped_hist = [] if mood_profile["wants_web_separate"] else energetic_first_hist[:3]
+        fallback_ordered = energetic_first_new + capped_hist
+        final_tracks = fallback_ordered[:10]
+        # Give Gemini full visibility of web items + fitting history items so it can explain & blend intelligently
+        interleaved = (energetic_first_new[:18] + energetic_first_hist[:6] + [t for t in hist_items if t not in energetic_first_hist][:4])[:26]
+        assistant_reply = _deterministic_playlist_summary(query, final_tracks, len(skipped))
+    else:
+        for i in range(max(len(energetic_first_hist), len(energetic_first_new))):
+            if i < len(energetic_first_hist):
+                interleaved.append(energetic_first_hist[i])
+            if i < len(energetic_first_new):
+                interleaved.append(energetic_first_new[i])
+        if not interleaved:
+            interleaved = merged_pool[:18]
+        final_tracks = interleaved[:10]
+        assistant_reply = _deterministic_playlist_summary(query, final_tracks, len(skipped))
+
     engine_mode = "local-hybrid-rag + langgraph"
 
     gemini_key = _get_gemini_key()
-    if gemini_key and interleaved:
+    if gemini_key and (interleaved or intent == "qa_history"):
         try:
             model_name = gemini_utils.get_gemini_model()
             llm = gemini_utils.create_gemini_llm(gemini_key, temperature=0.25, timeout=15)
@@ -435,21 +842,48 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
                 {
                     "id": t["id"],
                     "title": t["name"],
+                    "album": t.get("albumName") or "",
                     "artist": ", ".join(a["name"] for a in t.get("artists", [])),
-                    "agent": t.get("source_agent"),
-                    "note": t.get("reason"),
+                    "language": t.get("language") or "",
+                    "source": "recent_plays" if t.get("source_agent") == "History Search" else "web_discovery",
+                    "note": t.get("reason") or "",
                 }
-                for t in interleaved[:18]
+                for t in interleaved[:26]
             ]
-            prompt = (
-                "You are Verve AI DJ (Playlist Builder). Strictly select UP TO 8 tracks ONLY from the provided JSON list.\n"
-                "NEVER invent, modify, or guess any track id. Return ONLY valid JSON with keys: "
-                "\"reply\" (1-2 crisp sentences in simple English) and \"selected_ids\" (array of exact id strings).\n\n"
-                f"User Request: {query}\n\nVerified Candidates:\n{json.dumps(catalog_json, ensure_ascii=False)}"
-            )
+            if intent == "qa_history":
+                prompt = (
+                    "You are Verve AI DJ. The user is asking a question about their recent listening history.\n"
+                    "Identify which recent_plays tracks are sad/emotional/slow vs upbeat/good/happy using title, album, and artist.\n"
+                    "Answer directly in 2-4 helpful sentences inside \"reply\", and optionally include matching id strings in \"selected_ids\" (or [] if none match).\n"
+                    "NEVER invent or modify any id. Return ONLY single-line valid JSON with NO raw newlines inside string values.\n\n"
+                    f"User Question: {query}\n\nRecent Listening History:\n{json.dumps(catalog_json, ensure_ascii=False)}"
+                )
+            else:
+                lang_rule = (
+                    f"STRICT LANGUAGE RULE: User specifically requested {', '.join(sorted(canonical_langs))}. Select ONLY songs in that language unless almost none are in the candidate list."
+                    if canonical_langs
+                    else "Match the language variety appropriate for a broad upbeat/mood-lifting mix."
+                )
+                mood_rule = (
+                    "MOOD & HISTORY RULE: User is feeling low/bad or wants uplifting/energetic songs. You MUST identify sad, heartbreak, or slow melancholy songs in recent_plays and EXCLUDE them. "
+                    "Keep at most 2 genuinely upbeat/feel-good recent_plays tracks (only if they match language and energetic mood) and fill the rest with high-energy/uplifting web_discovery tracks."
+                    if target_mood in ("uplifting_energetic", "uplifting_feelgood")
+                    else "Blend recent_plays and web_discovery tracks that match the user's exact request."
+                )
+                separate_rule = (
+                    "SEPARATE WEB PLAYLIST RULE: Prioritize fresh web_discovery songs rather than repeating recent plays."
+                    if mood_profile["wants_web_separate"]
+                    else ""
+                )
+                prompt = (
+                    "You are Verve AI DJ (Playlist Builder). Curate UP TO 10 verified tracks ONLY from the JSON list below.\n"
+                    f"{lang_rule}\n{mood_rule}\n{separate_rule}\n"
+                    "NEVER invent, modify, or guess any track id. Return ONLY single-line valid JSON with NO raw newlines inside string values, "
+                    "using keys \"reply\" (1-2 warm sentences explaining which mood/language vibe you picked and if sad/off-mood recent plays were filtered out) and \"selected_ids\" (array of exact id strings).\n\n"
+                    f"User Request: {query}\n\nVerified Candidates:\n{json.dumps(catalog_json, ensure_ascii=False)}"
+                )
             ai_msg = await llm.ainvoke(prompt)
-            raw_text = gemini_utils.extract_gemini_text(ai_msg.content)
-            parsed = json.loads(raw_text)
+            parsed = gemini_utils.parse_gemini_json(ai_msg.content)
             picked = []
             for raw_id in parsed.get("selected_ids") or []:
                 clean_id = str(raw_id)
@@ -457,13 +891,18 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
                     picked.append(verified_by_id[clean_id])
             if picked:
                 final_tracks = picked
+            elif intent == "qa_history":
+                final_tracks = []
             if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
                 assistant_reply = parsed["reply"].strip()
             engine_mode = f"{model_name} + langgraph"
         except Exception as exc:
-            assistant_reply = f"{assistant_reply} (Fallback scorer active: {str(exc)[:60]})"
+            print(f"[verve-ai] Gemini playlist builder fallback used: {exc}")
 
-    grounding_ok = bool(final_tracks) and all(t["id"] in verified_by_id for t in final_tracks)
+    if intent == "qa_history":
+        grounding_ok = all(t["id"] in verified_by_id for t in final_tracks)
+    else:
+        grounding_ok = bool(final_tracks) and all(t["id"] in verified_by_id for t in final_tracks)
     ms = int((time.perf_counter() - t0) * 1000)
 
     return {
@@ -489,6 +928,8 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
 
 
 def _after_playlist_builder(state: VerveAgentState) -> str:
+    if state.get("intent") in ("qa_general", "qa_history"):
+        return "done"
     if not state.get("grounding_ok") and state.get("retry_count", 0) <= 1 and not state.get("final_tracks"):
         return "retry_router"
     return "done"
@@ -506,7 +947,11 @@ def build_verve_graph():
     graph.add_conditional_edges(
         "router",
         _fanout_targets,
-        {"history_search": "history_search", "new_released_one": "new_released_one"},
+        {
+            "history_search": "history_search",
+            "new_released_one": "new_released_one",
+            "playlist_builder": "playlist_builder",
+        },
     )
     graph.add_edge("history_search", "playlist_builder")
     graph.add_edge("new_released_one", "playlist_builder")
@@ -533,6 +978,7 @@ async def run_verve_agents(
         "user_id": user_id or "guest",
         "query": query.strip() or "Suggest songs based on my taste and new releases",
         "agent_mode": agent_mode,
+        "intent": "playlist",
         "liked_tracks": liked_tracks or [],
         "retry_count": 0,
         "route_targets": [],

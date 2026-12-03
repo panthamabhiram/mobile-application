@@ -1,9 +1,13 @@
 """Shared Gemini LLM helper configured for active Gemini models and structured response parsing."""
 
+import json
 import os
+import re
 from typing import Any
 
 from langchain_google_genai import ChatGoogleGenerativeAI
+
+_CONTROL_CHAR_RE = re.compile(r"[\x00-\x1f]")
 
 
 def get_gemini_key() -> str:
@@ -47,6 +51,35 @@ def extract_gemini_text(content: Any) -> str:
         raw = str(content or "")
 
     cleaned = raw.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.strip("`").lstrip("json").strip()
+    fence_match = re.match(r"^```(?:json)?\s*([\s\S]*?)\s*```$", cleaned, re.IGNORECASE)
+    if fence_match:
+        cleaned = fence_match.group(1).strip()
     return cleaned
+
+
+def _extract_json_span(text: str) -> str:
+    """Locate the outermost JSON object or array substring if prose wraps it."""
+    starts = [idx for idx in (text.find("{"), text.find("[")) if idx >= 0]
+    if not starts:
+        return text
+    start = min(starts)
+    open_ch = text[start]
+    close_ch = "}" if open_ch == "{" else "]"
+    end = text.rfind(close_ch)
+    if end > start:
+        return text[start : end + 1]
+    return text[start:]
+
+
+def parse_gemini_json(content: Any) -> Any:
+    """Parse JSON from Gemini replies, tolerating Markdown fences and stray control characters."""
+    cleaned = extract_gemini_text(content)
+    candidate = _extract_json_span(cleaned)
+    try:
+        return json.loads(candidate, strict=False)
+    except json.JSONDecodeError:
+        sanitized = _CONTROL_CHAR_RE.sub(
+            lambda m: " " if m.group(0) in ("\r", "\n", "\t") else "",
+            candidate,
+        )
+        return json.loads(sanitized, strict=False)

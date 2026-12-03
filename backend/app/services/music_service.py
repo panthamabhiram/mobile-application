@@ -178,6 +178,8 @@ def map_yt_playlist(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 # Simple TTL caches, shared HTTP client, & single-flight extraction locks
 _search_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_web_search_cache: Dict[str, Tuple[float, List[Dict[str, Any]]]] = {}
+_saavn_download_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _home_cache: Optional[Tuple[float, Dict[str, Any]]] = None
 _stream_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 _stream_locks: Dict[str, asyncio.Lock] = {}
@@ -185,27 +187,38 @@ _lyrics_cache: Dict[str, List[Dict[str, Any]]] = {}
 _extract_sem = asyncio.Semaphore(4)
 _prefetch_tasks: Set[asyncio.Task[Any]] = set()
 _http_client: Optional[httpx.AsyncClient] = None
+_http_client_loop: Optional[asyncio.AbstractEventLoop] = None
 
 
 def _get_http_client() -> httpx.AsyncClient:
-    global _http_client
-    if _http_client is None or _http_client.is_closed:
+    global _http_client, _http_client_loop
+    try:
+        running_loop = asyncio.get_running_loop()
+    except RuntimeError:
+        running_loop = None
+
+    if _http_client is None or _http_client.is_closed or (_http_client_loop is not None and _http_client_loop is not running_loop):
         _http_client = httpx.AsyncClient(
             timeout=httpx.Timeout(connect=5.0, read=8.0, write=5.0, pool=5.0),
             follow_redirects=True,
             limits=httpx.Limits(max_connections=30, max_keepalive_connections=15),
         )
+        _http_client_loop = running_loop
     return _http_client
 
 
 async def close_http_clients() -> None:
-    global _http_client
+    global _http_client, _http_client_loop
     for task in list(_prefetch_tasks):
         task.cancel()
     _prefetch_tasks.clear()
     if _http_client is not None and not _http_client.is_closed:
-        await _http_client.aclose()
+        try:
+            await _http_client.aclose()
+        except Exception:
+            pass
     _http_client = None
+    _http_client_loop = None
 
 
 def invalidate_stream_cache(video_id: str, quality: str = "auto") -> None:
@@ -469,7 +482,7 @@ async def get_lyrics(video_id: str, title: str = "", artist: str = "") -> List[D
             pass
 
     # 2. Fallback to YTMusic watch playlist lyrics
-    if not parsed:
+    if not parsed and not video_id.startswith("saavn-"):
         def _yt_lyrics():
             watch = ytmusic.get_watch_playlist(video_id)
             lid = watch.get("lyrics")
@@ -535,6 +548,353 @@ def _decrypt_saavn_url(enc_url: str) -> str:
         return ""
 
 
+def _saavn_tiers_for_quality(quality: str = "auto") -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
+    if quality == "normal":
+        return ("96kbps", "160kbps", "48kbps"), ("_96.", "_160.", "")
+    if quality == "high":
+        return ("160kbps", "96kbps", "320kbps"), ("_160.", "_96.", "_320.")
+    return ("320kbps", "160kbps", "96kbps"), ("_320.", "_160.", "")
+
+
+def _pick_saavn_download(downloads: List[Dict[str, Any]], duration_sec: int, quality: str = "auto") -> Optional[Dict[str, Any]]:
+    saavn_tiers, _ = _saavn_tiers_for_quality(quality)
+    for pref in saavn_tiers:
+        hit = next((d.get("url") for d in downloads if isinstance(d, dict) and d.get("quality") == pref and d.get("url")), None)
+        if hit:
+            return {
+                "url": str(hit).replace("http://", "https://"),
+                "ext": "mp4",
+                "duration": int(duration_sec or 180),
+                "filesize": 0,
+                "headers": {"User-Agent": "Mozilla/5.0"},
+            }
+    return None
+
+
+def map_saavn_song(item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    sid = str(item.get("id") or "").strip()
+    title = html.unescape(str(item.get("name") or item.get("song") or "")).strip()
+    if not sid or not title:
+        return None
+
+    downloads = item.get("downloadUrl") or []
+    if not isinstance(downloads, list) or not any(isinstance(d, dict) and d.get("url") for d in downloads):
+        return None
+
+    vid = f"saavn-{sid}"
+    duration_sec = int(item.get("duration") or 180)
+    _saavn_download_cache[vid] = (
+        time.time(),
+        {"downloads": downloads, "duration": duration_sec, "title": title},
+    )
+
+    artists_raw = ((item.get("artists") or {}).get("primary") or [])
+    artists: List[Dict[str, str]] = []
+    if isinstance(artists_raw, list) and artists_raw:
+        for a in artists_raw:
+            aname = html.unescape(str(a.get("name") or "")).strip()
+            if aname:
+                aid = str(a.get("id") or f"saavn-art-{_stable_hash_int(aname)}")
+                artists.append({"id": aid, "name": aname, "uri": f"spotify:artist:{aid}"})
+    elif item.get("primaryArtists"):
+        for aname in [x.strip() for x in html.unescape(str(item["primaryArtists"])).split(",") if x.strip()]:
+            aid = f"saavn-art-{_stable_hash_int(aname)}"
+            artists.append({"id": aid, "name": aname, "uri": f"spotify:artist:{aid}"})
+    if not artists:
+        artists = [{"id": "saavn-art-unknown", "name": "Unknown Artist", "uri": "spotify:artist:saavn-art-unknown"}]
+
+    album_obj = item.get("album") or {}
+    album_name = html.unescape(str(album_obj.get("name") if isinstance(album_obj, dict) else album_obj or title)).strip() or title
+    album_id = str(album_obj.get("id") if isinstance(album_obj, dict) else "") or f"saavn-alb-{sid}"
+
+    images_raw = item.get("image") or []
+    thumb = ""
+    if isinstance(images_raw, list) and images_raw:
+        thumb = str(images_raw[-1].get("url") or images_raw[-1].get("link") or "").strip()
+    elif isinstance(images_raw, str):
+        thumb = images_raw.strip()
+
+    language = str(item.get("language") or "").strip().lower()
+    play_count = int(item.get("playCount") or (8000000 + _stable_hash_int(sid, 60000000)))
+    genre = f"{language.title()} Web Hit" if language else "Web Catalog"
+
+    return {
+        "id": vid,
+        "name": title,
+        "uri": f"spotify:track:{vid}",
+        "albumId": album_id,
+        "albumName": album_name,
+        "artists": artists,
+        "duration_ms": max(30000, duration_sec * 1000),
+        "explicit": bool(item.get("explicitContent", False)),
+        "track_number": 1,
+        "playCount": play_count,
+        "images": [{"url": thumb, "width": 500, "height": 500}] if thumb else [],
+        "accentColor": pick_accent(album_name or title),
+        "previewUrl": f"/api/stream/{vid}",
+        "releaseDate": str(item.get("year") or ""),
+        "genre": genre,
+        "language": language,
+        "source": "saavn",
+        "lyrics": [],
+    }
+
+
+async def search_jiosaavn_catalog(query: str, language: str = "", limit: int = 12) -> List[Dict[str, Any]]:
+    clean_q = (query or "").strip()
+    if not clean_q:
+        return []
+    client = _get_http_client()
+    try:
+        sr = await client.get(
+            "https://saavn.sumit.co/api/search/songs",
+            params={"query": clean_q, "limit": str(min(max(limit * 2, 10), 25))},
+            timeout=5.0,
+        )
+        if sr.status_code != 200:
+            return []
+        raw_items = ((sr.json() or {}).get("data") or {}).get("results") or []
+    except Exception:
+        return []
+
+    mapped = [t for t in (map_saavn_song(item) for item in raw_items) if t]
+    lang_low = (language or "").strip().lower()
+    if lang_low:
+        lang_aliases = {
+            "bollywood": "hindi",
+            "tollywood": "telugu",
+            "kollywood": "tamil",
+        }
+        target_lang = lang_aliases.get(lang_low, lang_low)
+        exact = [t for t in mapped if (t.get("language") or "") == target_lang]
+        # Exclude tracks explicitly tagged with a different language when user asked for a specific language
+        untagged = [t for t in mapped if not t.get("language")]
+        mapped = exact + untagged
+    return mapped[:limit]
+
+
+async def _resolve_saavn_by_id(raw_id: str, quality: str = "auto") -> Optional[Dict[str, Any]]:
+    vid = f"saavn-{raw_id}"
+    cached_entry = _saavn_download_cache.get(vid)
+    if cached_entry and time.time() - cached_entry[0] < 7200:
+        picked = _pick_saavn_download(cached_entry[1].get("downloads") or [], int(cached_entry[1].get("duration") or 180), quality)
+        if picked:
+            return picked
+
+    client = _get_http_client()
+    try:
+        sr = await client.get(f"https://saavn.sumit.co/api/songs/{raw_id}", timeout=5.0)
+        if sr.status_code == 200:
+            items = (sr.json() or {}).get("data") or []
+            if items and isinstance(items[0], dict):
+                item = items[0]
+                duration_sec = int(item.get("duration") or 180)
+                downloads = item.get("downloadUrl") or []
+                _saavn_download_cache[vid] = (time.time(), {"downloads": downloads, "duration": duration_sec, "title": item.get("name") or ""})
+                return _pick_saavn_download(downloads, duration_sec, quality)
+    except Exception:
+        pass
+    return None
+
+
+async def search_itunes_web_seeds(query: str, country: str = "IN", limit: int = 8) -> List[Dict[str, str]]:
+    """Query Apple iTunes web search API for curated mood/genre song leads to resolve to full audio."""
+    clean_q = (query or "").strip()
+    if not clean_q:
+        return []
+    client = _get_http_client()
+    try:
+        resp = await client.get(
+            "https://itunes.apple.com/search",
+            params={"term": clean_q, "country": country, "media": "music", "entity": "song", "limit": str(limit)},
+            timeout=4.5,
+        )
+        if resp.status_code != 200:
+            return []
+        rows = (resp.json() or {}).get("results") or []
+        out: List[Dict[str, str]] = []
+        for row in rows:
+            tname = str(row.get("trackName") or "").strip()
+            aname = str(row.get("artistName") or "").strip()
+            genre = str(row.get("primaryGenreName") or "").strip()
+            if tname and aname:
+                out.append({"title": tname, "artist": aname, "genre": genre})
+        return out
+    except Exception:
+        return []
+
+
+async def search_ytmusic_curated_playlists(playlist_queries: List[str], limit_playlists: int = 2, per_playlist: int = 10) -> List[Dict[str, Any]]:
+    """Discover web-curated playlists on YouTube Music matching the mood/language and extract playable tracks."""
+    clean_queries = [q.strip() for q in playlist_queries if q and q.strip()][:2]
+    if not clean_queries:
+        return []
+
+    def _run() -> List[Dict[str, Any]]:
+        collected: List[Dict[str, Any]] = []
+        seen_pids: Set[str] = set()
+        for pq in clean_queries:
+            try:
+                pl_hits = ytmusic.search(pq, filter="playlists", limit=4)
+            except Exception:
+                continue
+            picked_for_q = 0
+            for pl in pl_hits:
+                bid = str(pl.get("browseId") or "").strip()
+                if not bid:
+                    continue
+                pid = bid[2:] if bid.startswith("VL") else bid
+                if pid in seen_pids:
+                    continue
+                seen_pids.add(pid)
+                pl_title = str(pl.get("title") or "Curated Web Playlist").strip()
+                try:
+                    detail = ytmusic.get_playlist(pid, limit=per_playlist)
+                except Exception:
+                    continue
+                for item in (detail.get("tracks") or [])[:per_playlist]:
+                    mapped = map_yt_song(item)
+                    if mapped:
+                        mapped["curatedPlaylist"] = pl_title
+                        collected.append(mapped)
+                picked_for_q += 1
+                if picked_for_q >= limit_playlists:
+                    break
+        return collected
+
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_run), timeout=14.0)
+    except Exception:
+        return []
+
+
+async def discover_web_music(
+    song_queries: List[str],
+    playlist_queries: Optional[List[str]] = None,
+    requested_langs: Optional[List[str]] = None,
+    seed_queries: Optional[List[str]] = None,
+    limit: int = 24,
+) -> List[Dict[str, Any]]:
+    """Multi-source parallel web music discovery (JioSaavn Web + YouTube Music Songs & Web Playlists + iTunes Seed Resolution)."""
+    clean_song_qs = [q.strip() for q in dict.fromkeys(song_queries) if q and q.strip()][:3]
+    clean_pl_qs = [q.strip() for q in dict.fromkeys(playlist_queries or []) if q and q.strip()][:2]
+    clean_seeds = [s.strip() for s in dict.fromkeys(seed_queries or []) if s and s.strip()][:6]
+    langs = [l.strip().lower() for l in (requested_langs or []) if l and l.strip()]
+    primary_lang = langs[0] if langs else ""
+
+    cache_key = f"{'|'.join(clean_song_qs)}::{'|'.join(clean_pl_qs)}::{primary_lang}::{'|'.join(clean_seeds)}"
+    now = time.time()
+    if cache_key in _web_search_cache and now - _web_search_cache[cache_key][0] < 480:
+        return _web_search_cache[cache_key][1][:limit]
+
+    async def _yt_multi_songs() -> List[Dict[str, Any]]:
+        if not clean_song_qs:
+            return []
+
+        def _fetch() -> List[Dict[str, Any]]:
+            out: List[Dict[str, Any]] = []
+            for sq in clean_song_qs:
+                try:
+                    hits = ytmusic.search(sq, filter="songs", limit=10)
+                    for item in hits:
+                        mapped = map_yt_song(item)
+                        if mapped:
+                            out.append(mapped)
+                except Exception:
+                    continue
+            return out
+
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(_fetch), timeout=14.0)
+        except Exception:
+            return []
+
+    async def _resolve_seed(seed_q: str) -> Optional[Dict[str, Any]]:
+        saavn_hits = await search_jiosaavn_catalog(seed_q, language=primary_lang, limit=2)
+        if saavn_hits:
+            return saavn_hits[0]
+        try:
+            yt_hits = await asyncio.wait_for(
+                asyncio.to_thread(lambda: ytmusic.search(seed_q, filter="songs", limit=2)),
+                timeout=8.0,
+            )
+            for item in yt_hits:
+                mapped = map_yt_song(item)
+                if mapped:
+                    return mapped
+        except Exception:
+            pass
+        return None
+
+    tasks: List[Any] = []
+    for seed in clean_seeds:
+        tasks.append(_resolve_seed(seed))
+    for sq in clean_song_qs[:2]:
+        tasks.append(search_jiosaavn_catalog(sq, language=primary_lang, limit=10))
+    if clean_pl_qs:
+        tasks.append(search_ytmusic_curated_playlists(clean_pl_qs, limit_playlists=1, per_playlist=10))
+    if not clean_seeds and clean_song_qs:
+        # Also pull iTunes web chart leads and resolve top 4 when explicit seeds weren't supplied
+        itunes_country = "IN" if primary_lang in ("telugu", "hindi", "tamil", "punjabi", "kannada", "malayalam", "bollywood", "tollywood", "kollywood") else "US"
+        tasks.append(search_itunes_web_seeds(clean_song_qs[0], country=itunes_country, limit=5))
+    tasks.append(_yt_multi_songs())
+
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    discovered: List[Dict[str, Any]] = []
+    seen_ids: Set[str] = set()
+    seen_signatures: Set[str] = set()
+    extra_seed_Followups: List[str] = []
+    wants_long_mix = any(k in " ".join(clean_song_qs).lower() for k in ("mashup", "nonstop", "non-stop", "jukebox", "lofi", "study"))
+
+    def _is_low_quality_compilation(trk: Dict[str, Any]) -> bool:
+        if wants_long_mix:
+            return False
+        if int(trk.get("duration_ms") or 0) > 480000:  # > 8 mins is almost always a megamix/jukebox
+            return True
+        name_low = str(trk.get("name") or "").lower()
+        return any(
+            spam in name_low
+            for spam in ("non-stop", "non stop", "nonstop", "mashup", "megamix", "jukebox", "1 hour", "30 min", "background music", "royalty free")
+        )
+
+    def _add_track(trk: Dict[str, Any]) -> None:
+        tid = str(trk.get("id") or "").strip()
+        if not tid or tid in seen_ids or _is_low_quality_compilation(trk):
+            return
+        norm_title = re.sub(r"[^a-z0-9]+", "", _clean_song_title(trk.get("name") or "").lower())
+        first_artist = re.sub(r"[^a-z0-9]+", "", ((trk.get("artists") or [{}])[0].get("name") or "").lower()[:12])
+        sig = f"{norm_title}:{first_artist}"
+        if norm_title and sig in seen_signatures:
+            return
+        seen_ids.add(tid)
+        if norm_title:
+            seen_signatures.add(sig)
+        discovered.append(trk)
+
+    for res in results:
+        if isinstance(res, list):
+            for entry in res:
+                if isinstance(entry, dict) and entry.get("id"):
+                    _add_track(entry)
+                elif isinstance(entry, dict) and entry.get("title") and entry.get("artist"):
+                    extra_seed_Followups.append(f"{entry['title']} {entry['artist']}")
+        elif isinstance(res, dict) and res.get("id"):
+            _add_track(res)
+
+    if extra_seed_Followups and len(discovered) < limit:
+        resolved_extra = await asyncio.gather(
+            *[_resolve_seed(s) for s in extra_seed_Followups[:4]],
+            return_exceptions=True,
+        )
+        for item in resolved_extra:
+            if isinstance(item, dict) and item.get("id"):
+                _add_track(item)
+
+    _web_search_cache[cache_key] = (now, discovered[:limit])
+    return discovered[:limit]
+
+
 async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> Optional[Dict[str, Any]]:
     clean_title = _clean_song_title(title)
     clean_artist = _clean_artist_name(artist)
@@ -546,15 +906,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
         return None
 
     title_words = {w for w in re.findall(r"[a-z0-9]+", clean_title.lower()) if len(w) >= 2}
-    if quality == "normal":
-        saavn_tiers = ("96kbps", "160kbps", "48kbps")
-        saavn_suffixes = ("_96.", "_160.", "")
-    elif quality == "high":
-        saavn_tiers = ("160kbps", "96kbps", "320kbps")
-        saavn_suffixes = ("_160.", "_96.", "_320.")
-    else:
-        saavn_tiers = ("320kbps", "160kbps", "96kbps")
-        saavn_suffixes = ("_320.", "_160.", "")
+    saavn_tiers, saavn_suffixes = _saavn_tiers_for_quality(quality)
 
     client = _get_http_client()
     # 1. Try Cloudflare-fronted Saavn API first (works cleanly from Render US without India geo-blocking)
@@ -678,6 +1030,16 @@ async def resolve_stream_info(
             ts, cached = _stream_cache[cache_key]
             if now - ts < 5400:
                 return cached
+
+        if video_id.startswith("saavn-"):
+            saavn_direct = await _resolve_saavn_by_id(video_id[6:], quality=quality)
+            if not saavn_direct and (title or "").strip():
+                saavn_direct = await _resolve_jiosaavn(title.strip(), (artist or "").strip(), quality=quality)
+            if saavn_direct:
+                _last_stream_errors.pop(video_id, None)
+                _stream_cache[cache_key] = (time.time(), saavn_direct)
+                return saavn_direct
+            return None
 
         yt_cookies = os.getenv("YT_COOKIES", "").strip()
         is_cloud = bool(os.getenv("RENDER") or os.getenv("RENDER_SERVICE_ID") or os.getenv("PORT") in ("10000", "7860"))

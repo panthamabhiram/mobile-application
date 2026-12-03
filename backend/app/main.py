@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import secrets
 import uuid
@@ -22,12 +23,18 @@ def _build_stream_client() -> httpx.AsyncClient:
 
 # Persistent keep-alive connection pool for fast audio Range streaming
 stream_client = _build_stream_client()
+_stream_client_loop: Optional[asyncio.AbstractEventLoop] = None
 
 
 def _get_stream_client() -> httpx.AsyncClient:
-    global stream_client
-    if stream_client.is_closed:
+    global stream_client, _stream_client_loop
+    try:
+        running_loop = asyncio.get_running_loop()
+    except RuntimeError:
+        running_loop = None
+    if stream_client.is_closed or (_stream_client_loop is not None and _stream_client_loop is not running_loop):
         stream_client = _build_stream_client()
+    _stream_client_loop = running_loop
     return stream_client
 
 

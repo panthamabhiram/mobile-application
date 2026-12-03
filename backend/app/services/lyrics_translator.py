@@ -164,8 +164,7 @@ async def _translate_with_gemini(
             f"Lines JSON:\n{json.dumps(unique_lines, ensure_ascii=False)}"
         )
         msg = await llm.ainvoke(prompt)
-        raw = gemini_utils.extract_gemini_text(msg.content)
-        items = json.loads(raw)
+        items = gemini_utils.parse_gemini_json(msg.content)
         if not isinstance(items, list) or len(items) != len(unique_lines):
             return None
         en_map: Dict[str, str] = {}
