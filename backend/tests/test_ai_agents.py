@@ -293,6 +293,10 @@ class TestVerveAIPrototype(unittest.TestCase):
         music_service._lyrics_cache.clear()
         with (
             patch(
+                "app.services.lyrics_translator._translate_with_gemini",
+                new=AsyncMock(return_value=None),
+            ),
+            patch(
                 "app.services.lyrics_translator._translate_batch_mymemory",
                 new=AsyncMock(return_value={"నువ్వుంటే చాలే": "As long as you are here"}),
             ),

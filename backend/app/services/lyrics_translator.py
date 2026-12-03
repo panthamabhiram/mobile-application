@@ -7,7 +7,8 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from langchain_google_genai import ChatGoogleGenerativeAI
+
+from app.services import gemini_utils
 
 _NON_LATIN_RE = re.compile(r"[^\x00-\x7F\u00C0-\u024F\u2000-\u206F]")
 
@@ -151,16 +152,11 @@ def romanize_indic(text: str) -> str:
 async def _translate_with_gemini(
     unique_lines: List[str], src_lang: str
 ) -> Optional[Tuple[Dict[str, str], Dict[str, str]]]:
-    api_key = (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+    api_key = gemini_utils.get_gemini_key()
     if not api_key or not unique_lines:
         return None
     try:
-        llm = ChatGoogleGenerativeAI(
-            model="gemini-2.5-flash",
-            google_api_key=api_key,
-            temperature=0.1,
-            timeout=15,
-        )
+        llm = gemini_utils.create_gemini_llm(api_key, temperature=0.1, timeout=15)
         prompt = (
             f"Translate and phonetically romanize these {src_lang} song lyrics into natural English.\n"
             "Return ONLY valid JSON array of objects in exact input order, each with keys "
@@ -168,9 +164,7 @@ async def _translate_with_gemini(
             f"Lines JSON:\n{json.dumps(unique_lines, ensure_ascii=False)}"
         )
         msg = await llm.ainvoke(prompt)
-        raw = str(msg.content or "").strip()
-        if raw.startswith("```"):
-            raw = raw.strip("`").lstrip("json").strip()
+        raw = gemini_utils.extract_gemini_text(msg.content)
         items = json.loads(raw)
         if not isinstance(items, list) or len(items) != len(unique_lines):
             return None

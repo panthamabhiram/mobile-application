@@ -14,13 +14,12 @@ import random
 import time
 from typing import Annotated, Any, Dict, List, Optional, TypedDict
 
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
 from langsmith import traceable
 
 from app import db
 from app.agents import rag_memory
-from app.services import music_service
+from app.services import gemini_utils, music_service
 
 if os.getenv("LANGSMITH_API_KEY") and not os.getenv("LANGSMITH_TRACING"):
     os.environ["LANGSMITH_TRACING"] = "true"
@@ -29,7 +28,7 @@ if not os.getenv("LANGSMITH_PROJECT"):
 
 
 def _get_gemini_key() -> str:
-    return (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+    return gemini_utils.get_gemini_key()
 
 
 def langsmith_enabled() -> bool:
@@ -430,12 +429,8 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
     gemini_key = _get_gemini_key()
     if gemini_key and interleaved:
         try:
-            llm = ChatGoogleGenerativeAI(
-                model="gemini-2.5-flash",
-                google_api_key=gemini_key,
-                temperature=0.25,
-                timeout=12,
-            )
+            model_name = gemini_utils.get_gemini_model()
+            llm = gemini_utils.create_gemini_llm(gemini_key, temperature=0.25, timeout=15)
             catalog_json = [
                 {
                     "id": t["id"],
@@ -453,9 +448,7 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
                 f"User Request: {query}\n\nVerified Candidates:\n{json.dumps(catalog_json, ensure_ascii=False)}"
             )
             ai_msg = await llm.ainvoke(prompt)
-            raw_text = str(ai_msg.content or "").strip()
-            if raw_text.startswith("```"):
-                raw_text = raw_text.strip("`").lstrip("json").strip()
+            raw_text = gemini_utils.extract_gemini_text(ai_msg.content)
             parsed = json.loads(raw_text)
             picked = []
             for raw_id in parsed.get("selected_ids") or []:
@@ -466,7 +459,7 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
                 final_tracks = picked
             if isinstance(parsed.get("reply"), str) and parsed["reply"].strip():
                 assistant_reply = parsed["reply"].strip()
-            engine_mode = "gemini-2.5-flash + langgraph"
+            engine_mode = f"{model_name} + langgraph"
         except Exception as exc:
             assistant_reply = f"{assistant_reply} (Fallback scorer active: {str(exc)[:60]})"
 
