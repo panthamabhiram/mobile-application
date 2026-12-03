@@ -73,6 +73,9 @@ class _CompatConn:
     def commit(self) -> None:
         self._raw.commit()
 
+    def rollback(self) -> None:
+        self._raw.rollback()
+
     def close(self) -> None:
         if self._pg and self._pool is not None:
             try:
@@ -260,18 +263,20 @@ def init_db() -> None:
         conn.execute(f"DELETE FROM user_followed_artists WHERE artist_id IN ({r_ph})", demo_artist_ids)
         p_ph = ",".join("?" for _ in demo_pl_ids)
         conn.execute(f"DELETE FROM playlists_v2 WHERE id IN ({p_ph})", demo_pl_ids)
-        for legacy_tbl, legacy_col, legacy_vals in (
-            ("user_playlists", "id", demo_pl_ids),
-            ("likes", "track_id", demo_track_ids),
-            ("saved_albums", "album_id", demo_album_ids),
-            ("followed_artists", "artist_id", demo_artist_ids),
-        ):
-            try:
-                l_ph = ",".join("?" for _ in legacy_vals)
-                conn.execute(f"DELETE FROM {legacy_tbl} WHERE {legacy_col} IN ({l_ph})", legacy_vals)
-            except Exception:
-                pass
         conn.commit()
+        if not conn._pg:
+            for legacy_tbl, legacy_col, legacy_vals in (
+                ("user_playlists", "id", demo_pl_ids),
+                ("likes", "track_id", demo_track_ids),
+                ("saved_albums", "album_id", demo_album_ids),
+                ("followed_artists", "artist_id", demo_artist_ids),
+            ):
+                try:
+                    l_ph = ",".join("?" for _ in legacy_vals)
+                    conn.execute(f"DELETE FROM {legacy_tbl} WHERE {legacy_col} IN ({l_ph})", legacy_vals)
+                    conn.commit()
+                except Exception:
+                    conn.rollback()
     except Exception as exc:
         if is_postgres():
             print(f"[verve-db] PostgreSQL init error, retrying with SQLite fallback: {exc}")
