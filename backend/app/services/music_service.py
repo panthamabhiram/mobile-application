@@ -203,6 +203,7 @@ def _get_http_client() -> httpx.AsyncClient:
         _http_client = httpx.AsyncClient(
             timeout=httpx.Timeout(connect=5.0, read=8.0, write=5.0, pool=5.0),
             follow_redirects=True,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"},
             limits=httpx.Limits(max_connections=30, max_keepalive_connections=15),
         )
         _http_client_loop = running_loop
@@ -723,6 +724,11 @@ def _extract_saavn_primary_artist_tokens(item: Dict[str, Any], is_sumit: bool) -
     return tokens
 
 
+def _phonetic_word(word: str) -> str:
+    w = re.sub(r"(th|dh|bh|ph|kh|gh|jh)", lambda m: "f" if m.group(0) == "ph" else m.group(0)[0], word.lower())
+    return re.sub(r"([a-z])\1+", r"\1", w)
+
+
 def _score_saavn_candidate(
     item: Dict[str, Any],
     raw_title: str,
@@ -755,25 +761,40 @@ def _score_saavn_candidate(
         if tag in cand_meta_low and tag not in req_raw_low:
             return None
 
-    # 2. Strict title similarity check
+    # Check if pipe-delimited title has an alternate segment matching candidate album (e.g., "<Movie> | <Song> | <Actor>")
+    pipe_album_ok = False
+    if "|" in raw_title and cand_album:
+        alb_phon = {_phonetic_word(w) for w in _tokenize_words(cand_album, drop_noise=True)}
+        for seg in _title_search_candidates(raw_title):
+            if seg.lower() == clean_title.lower():
+                continue
+            seg_phon = {_phonetic_word(w) for w in _tokenize_words(seg, drop_noise=True)}
+            if seg_phon and len(seg_phon & alb_phon) >= min(2, len(seg_phon)):
+                pipe_album_ok = True
+                break
+
+    # 2. Strict title similarity check (phonetic handles Niluvaddam vs Niluvaddham cleanly)
     cand_clean = _clean_song_title(cand_raw)
     cand_words = set(_tokenize_words(cand_clean, drop_noise=True))
-    if not req_title_words:
+    req_phon = {_phonetic_word(w) for w in req_title_words}
+    cand_phon = {_phonetic_word(w) for w in cand_words}
+    if not req_phon:
         if _ascii_fold(cand_clean).lower() != _ascii_fold(clean_title).lower():
             return None
         overlap = 1
     else:
-        overlap = len(req_title_words & cand_words)
-        if len(req_title_words) == 1:
-            # 1-word titles must match cleanly without unrequested words (blocks YAMA -> Yamaho Yama)
-            if cand_words != req_title_words:
+        overlap = len(req_phon & cand_phon)
+        if pipe_album_ok and cand_phon and cand_phon <= req_phon and any(len(w) >= 5 for w in cand_phon):
+            pass  # Confirmed by both movie album segment AND exact distinctive song root word
+        elif len(req_phon) == 1:
+            if cand_phon != req_phon:
                 return None
-        elif len(req_title_words) == 2:
-            if overlap < 2 or len(cand_words - req_title_words) > 1:
+        elif len(req_phon) == 2:
+            if overlap < 2 or len(cand_phon - req_phon) > 1:
                 return None
         else:
-            min_req = max(2, math.ceil(len(req_title_words) * 0.75))
-            jaccard = overlap / max(1, len(req_title_words | cand_words))
+            min_req = max(2, math.ceil(len(req_phon) * 0.75))
+            jaccard = overlap / max(1, len(req_phon | cand_phon))
             if overlap < min_req or jaccard < 0.5:
                 return None
 
@@ -796,31 +817,18 @@ def _score_saavn_candidate(
                 artist_bonus += 4 + len(common)
                 break
         if not matched_artist:
-            # Pipe-delimited video uploads (e.g. "<Movie> Video Songs | <Song> | <Actor>") may list an actor/uploader
-            # rather than singer; allow ONLY when exact song title matches AND album matches an alternate pipe segment.
-            pipe_album_ok = False
-            if "|" in raw_title and cand_words == req_title_words and len(req_title_words) >= 2 and cand_album:
-                alb_words = set(_tokenize_words(cand_album, drop_noise=True))
-                for seg in _title_search_candidates(raw_title):
-                    if seg.lower() == clean_title.lower():
-                        continue
-                    seg_words = set(_tokenize_words(seg, drop_noise=True))
-                    if seg_words and len(seg_words & alb_words) >= min(2, len(seg_words)):
-                        pipe_album_ok = True
-                        artist_bonus += 3
-                        break
-            if not pipe_album_ok:
+            if pipe_album_ok:
+                artist_bonus += 3
+            else:
                 return None
     elif req_artist_groups and not cand_artist_tokens:
-        # Cannot confirm artist if JioSaavn omitted artist credits for short titles
-        if len(req_title_words) < 2 or cand_words != req_title_words:
+        if len(req_phon) < 2 or (cand_phon != req_phon and not pipe_album_ok):
             return None
     else:
-        # No reliable singer/artist supplied (e.g., generic label channel): require exact clean title
-        if len(req_title_words) < 2 or cand_words != req_title_words:
+        if (len(req_phon) < 2 and not pipe_album_ok) or (cand_phon != req_phon and not pipe_album_ok):
             return None
 
-    exact_title_bonus = 6 if cand_words == req_title_words else 0
+    exact_title_bonus = 6 if cand_phon == req_phon else 0
     return overlap * 3 + exact_title_bonus + artist_bonus
 
 
@@ -1197,22 +1205,27 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
     title_candidates = _title_search_candidates(title)
     if not title_candidates:
         return None
-    clean_title = title_candidates[0]
     clean_artist = _clean_artist_name(artist)
-    search_pairs: List[Tuple[str, str]] = []
+    queries: List[str] = []
     for cand_t in title_candidates:
         for q in (f"{cand_t} {clean_artist}".strip(), cand_t):
-            pair = (q, cand_t)
-            if q and pair not in search_pairs:
-                search_pairs.append(pair)
+            if q and q not in queries:
+                queries.append(q)
 
     req_artist_groups, _ = _extract_requested_artist_groups(artist, title)
     saavn_tiers, saavn_suffixes = _saavn_tiers_for_quality(quality)
 
+    def _best_score(item: Dict[str, Any], is_sumit: bool) -> Optional[int]:
+        scores = [
+            _score_saavn_candidate(item, title, ct, set(_tokenize_words(ct, drop_noise=True)), req_artist_groups, is_sumit=is_sumit)
+            for ct in title_candidates
+        ]
+        valid = [s for s in scores if s is not None]
+        return max(valid) if valid else None
+
     client = _get_http_client()
     # 1. Try Cloudflare-fronted Saavn API first (works cleanly from Render US without India geo-blocking)
-    for q, cand_t in search_pairs:
-        req_title_words = set(_tokenize_words(cand_t, drop_noise=True))
+    for q in queries:
         try:
             sr = await client.get(
                 "https://saavn.sumit.co/api/search/songs",
@@ -1223,7 +1236,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
                 sdata = (sr.json().get("data") or {}).get("results") or []
                 scored = []
                 for item in sdata:
-                    sc = _score_saavn_candidate(item, title, cand_t, req_title_words, req_artist_groups, is_sumit=True)
+                    sc = _best_score(item, is_sumit=True)
                     if sc is not None:
                         scored.append((sc, item))
                 if scored:
@@ -1244,8 +1257,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
             continue
 
     # 2. Direct JioSaavn encrypted full-song endpoint fallback
-    for q, cand_t in search_pairs:
-        req_title_words = set(_tokenize_words(cand_t, drop_noise=True))
+    for q in queries:
         try:
             r = await client.get(
                 "https://www.jiosaavn.com/api.php",
@@ -1264,7 +1276,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
             results = r.json().get("results") or []
             scored_direct = []
             for item in results:
-                sc = _score_saavn_candidate(item, title, cand_t, req_title_words, req_artist_groups, is_sumit=False)
+                sc = _best_score(item, is_sumit=False)
                 if sc is not None:
                     scored_direct.append((sc, item))
             if not scored_direct:

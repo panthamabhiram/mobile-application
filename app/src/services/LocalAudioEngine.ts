@@ -203,21 +203,17 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
   const artist = track.artists[0]?.name?.split(/[,&/]/)[0]?.trim() || '';
   const titleCandidates = extractTitleCandidates(track.name);
   if (titleCandidates.length === 0) return null;
-  const searchPairs: Array<{ query: string; cleanedTitle: string }> = [];
+  const searchQueries: string[] = [];
   for (const candTitle of titleCandidates) {
     for (const q of [`${candTitle} ${artist}`.trim(), candTitle]) {
-      if (q && !searchPairs.some((p) => p.query === q && p.cleanedTitle === candTitle)) {
-        searchPairs.push({ query: q, cleanedTitle: candTitle });
-      }
+      if (q && !searchQueries.includes(q)) searchQueries.push(q);
     }
   }
   const reqArtistGroups = extractRequestedArtistGroups(track);
   const reqRawLow = asciiFold(track.name).toLowerCase();
   const order = bitrateOrderForMode(mode);
 
-  for (const { query: term, cleanedTitle } of searchPairs) {
-    const wantedWords = significantWords(cleanedTitle, true);
-    const wantedSet = new Set(wantedWords);
+  for (const term of searchQueries) {
     try {
       const res = await fetch(
         `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(term)}&limit=6`
@@ -256,68 +252,85 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
           continue;
         }
 
+        const phoneticFold = (w: string) =>
+          w.toLowerCase().replace(/(th|dh|bh|ph|kh|gh|jh)/g, (m) => (m === 'ph' ? 'f' : m[0])).replace(/([a-z])\1+/g, '$1');
+
         const candClean = cleanSearchTitle(candRaw);
         const candWords = new Set(significantWords(candClean, true));
-        const overlap = wantedWords.filter((w) => candWords.has(w)).length;
-        if (wantedSet.size === 0) {
-          if (candClean.toLowerCase() !== cleanedTitle.toLowerCase()) continue;
-        } else if (wantedSet.size === 1) {
-          if (candWords.size !== 1 || overlap !== 1) continue;
-        } else if (wantedSet.size === 2) {
-          const extra = Array.from(candWords).filter((w) => !wantedSet.has(w)).length;
-          if (overlap < 2 || extra > 1) continue;
-        } else {
-          const minNeeded = Math.max(2, Math.ceil(wantedSet.size * 0.75));
-          const unionCount = new Set([...wantedWords, ...candWords]).size;
-          const jaccard = unionCount > 0 ? overlap / unionCount : 0;
-          if (overlap < minNeeded || jaccard < 0.5) continue;
-        }
+        const candPhon = new Set(Array.from(candWords).map(phoneticFold));
 
-        const candArtistTokens = new Set<string>();
-        for (const n of candPrimaryNames) {
-          for (const w of significantWords(n, false)) candArtistTokens.add(w);
-        }
-
-        let artistBonus = 0;
-        if (reqArtistGroups.length > 0 && candArtistTokens.size > 0) {
-          let artistMatched = false;
-          for (const grp of reqArtistGroups) {
-            const common = Array.from(grp).filter((w) => candArtistTokens.has(w));
-            if (common.length === 0) continue;
-            if (grp.size === 1 && common.length === 1) {
-              artistMatched = true;
-              artistBonus += 6;
-              break;
-            }
-            if (common.length === grp.size || common.some((w) => w.length >= 5 && !COMMON_SURNAMES.has(w))) {
-              artistMatched = true;
-              artistBonus += 4 + common.length;
-              break;
-            }
-          }
-          if (!artistMatched && track.name.includes('|') && candWords.size === wantedSet.size && wantedSet.size >= 2 && item.album?.name) {
-            const albWords = new Set(significantWords(item.album.name, true));
+        for (const cleanedTitle of titleCandidates) {
+          const wantedWords = significantWords(cleanedTitle, true);
+          let pipeAlbumOk = false;
+          if (track.name.includes('|') && item.album?.name) {
+            const albPhon = new Set(significantWords(item.album.name, true).map(phoneticFold));
             for (const seg of titleCandidates) {
               if (seg.toLowerCase() === cleanedTitle.toLowerCase()) continue;
-              const segWords = significantWords(seg, true);
-              const matchingSeg = segWords.filter((w) => albWords.has(w)).length;
-              if (segWords.length > 0 && matchingSeg >= Math.min(2, segWords.length)) {
-                artistMatched = true;
-                artistBonus += 3;
+              const segPhon = significantWords(seg, true).map(phoneticFold);
+              const matchingSeg = segPhon.filter((w) => albPhon.has(w)).length;
+              if (segPhon.length > 0 && matchingSeg >= Math.min(2, segPhon.length)) {
+                pipeAlbumOk = true;
                 break;
               }
             }
           }
-          if (!artistMatched) continue;
-        } else if (wantedSet.size < 2 || candWords.size !== wantedSet.size) {
-          continue;
-        }
 
-        const exactBonus = candWords.size === wantedSet.size && overlap === wantedSet.size ? 6 : 0;
-        const score = overlap * 3 + exactBonus + artistBonus;
-        if (score > bestScore) {
-          bestScore = score;
-          bestItem = item;
+          const reqPhon = new Set(wantedWords.map(phoneticFold));
+          const overlap = Array.from(reqPhon).filter((w) => candPhon.has(w)).length;
+          const phonSubsetConfirmed = pipeAlbumOk && candPhon.size > 0 && Array.from(candPhon).every((w) => reqPhon.has(w)) && Array.from(candPhon).some((w) => w.length >= 5);
+          if (reqPhon.size === 0) {
+            if (candClean.toLowerCase() !== cleanedTitle.toLowerCase()) continue;
+          } else if (!phonSubsetConfirmed) {
+            if (reqPhon.size === 1) {
+              if (candPhon.size !== 1 || overlap !== 1) continue;
+            } else if (reqPhon.size === 2) {
+              const extra = Array.from(candPhon).filter((w) => !reqPhon.has(w)).length;
+              if (overlap < 2 || extra > 1) continue;
+            } else {
+              const minNeeded = Math.max(2, Math.ceil(reqPhon.size * 0.75));
+              const unionCount = new Set([...reqPhon, ...candPhon]).size;
+              const jaccard = unionCount > 0 ? overlap / unionCount : 0;
+              if (overlap < minNeeded || jaccard < 0.5) continue;
+            }
+          }
+
+          const candArtistTokens = new Set<string>();
+          for (const n of candPrimaryNames) {
+            for (const w of significantWords(n, false)) candArtistTokens.add(w);
+          }
+
+          let artistBonus = 0;
+          if (reqArtistGroups.length > 0 && candArtistTokens.size > 0) {
+            let artistMatched = false;
+            for (const grp of reqArtistGroups) {
+              const common = Array.from(grp).filter((w) => candArtistTokens.has(w));
+              if (common.length === 0) continue;
+              if (grp.size === 1 && common.length === 1) {
+                artistMatched = true;
+                artistBonus += 6;
+                break;
+              }
+              if (common.length === grp.size || common.some((w) => w.length >= 5 && !COMMON_SURNAMES.has(w))) {
+                artistMatched = true;
+                artistBonus += 4 + common.length;
+                break;
+              }
+            }
+            if (!artistMatched && pipeAlbumOk) {
+              artistMatched = true;
+              artistBonus += 3;
+            }
+            if (!artistMatched) continue;
+          } else if ((reqPhon.size < 2 && !pipeAlbumOk) || (candPhon.size !== reqPhon.size && !pipeAlbumOk)) {
+            continue;
+          }
+
+          const exactBonus = candPhon.size === reqPhon.size && overlap === reqPhon.size ? 6 : 0;
+          const score = overlap * 3 + exactBonus + artistBonus;
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+          }
         }
       }
 

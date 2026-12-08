@@ -423,10 +423,11 @@ class ImportSyncTests(unittest.TestCase):
             self.assertEqual(ok["url"], "https://aac.saavncdn.com/gehra_hua_320.mp4")
 
             # Pipe-delimited "<Movie> Video Songs | <Song> Video Song | <Actor>" must resolve <Song>
-            fake_catalog["niluvaddam ninne tips telugu"] = [
+            # even when JioSaavn spells the root track "Niluvaddham" (ddh) without actor singer overlap
+            fake_catalog["nuvvostanante nenoddantana"] = [
                 {
                     "id": "nilu123",
-                    "name": "Niluvaddam Ninne",
+                    "name": "Niluvaddham",
                     "language": "telugu",
                     "primaryArtists": "Karthik, Sumangali, Devi Sri Prasad",
                     "artists": {"primary": [{"name": "Karthik"}, {"name": "Devi Sri Prasad"}]},
@@ -438,7 +439,7 @@ class ImportSyncTests(unittest.TestCase):
             pipe_ok = asyncio.run(
                 music_service._resolve_jiosaavn(
                     "Nuvvostanante Nenoddantana Video Songs | Niluvaddam Ninne Video Song | Siddharth",
-                    "Tips Telugu",
+                    "Siddharth",
                 )
             )
             self.assertIsNotNone(pipe_ok)
