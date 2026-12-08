@@ -278,35 +278,79 @@ async def search_all(query: str) -> Dict[str, Any]:
     yt_tracks = _clean_yt_songs(songs_raw, allow_compilations=allow_compilations)
     saavn_tracks = saavn_res if isinstance(saavn_res, list) else []
 
-    # Merge clean 320kbps JioSaavn studio tracks first, followed by non-duplicate YouTube tracks
+    q_phon = {_phonetic_word(w) for w in _tokenize_words(query, drop_noise=True)}
+    long_q = {w for w in q_phon if len(w) >= 5}
+
+    def _track_phon_words(t: Dict[str, Any]) -> Set[str]:
+        words: Set[str] = set()
+        for cand in _title_search_candidates(t.get("name") or ""):
+            words.update(_phonetic_word(w) for w in _tokenize_words(cand, drop_noise=True))
+        return words
+
+    # Bridge spelling differences (e.g. "Niluvaddam Ninne" -> YT finds "Niluvaddham" -> resolve 320kbps Saavn studio version)
+    saavn_hits_anchor = any((_track_phon_words(t) & (long_q or q_phon)) for t in saavn_tracks[:5]) if q_phon else True
+    if not saavn_hits_anchor and yt_tracks:
+        anchor_yt = next((t for t in yt_tracks if _track_phon_words(t) & (long_q or q_phon)), None)
+        if anchor_yt:
+            anchor_title = _clean_song_title(anchor_yt.get("name") or "")
+            if anchor_title and anchor_title.lower() != key:
+                try:
+                    extra_saavn = await search_jiosaavn_catalog(anchor_title, limit=8)
+                    saavn_tracks = extra_saavn + saavn_tracks
+                except Exception:
+                    pass
+
+    # Merge clean 320kbps JioSaavn studio tracks and YouTube tracks cleanly without duplicate Video Song uploads
     tracks: List[Dict[str, Any]] = []
     seen_sigs: Set[str] = set()
+    saavn_album_roots: Set[Tuple[str, str]] = set()
+    for s_trk in saavn_tracks:
+        s_alb_words = {_phonetic_word(w) for w in _tokenize_words(str(s_trk.get("albumName") or ""), drop_noise=True)}
+        for sw in _track_phon_words(s_trk):
+            if len(sw) >= 5:
+                for aw in s_alb_words:
+                    if len(aw) >= 5:
+                        saavn_album_roots.add((sw, aw))
+
     for t in saavn_tracks + yt_tracks:
         is_pipe_video = "|" in (t.get("name") or "") and any(
             k in (t.get("name") or "").lower() for k in ("video song", "video songs", "lyrical", "full video")
         )
-        sigs = {
-            re.sub(r"[^a-z0-9]+", "", cand.lower())
+        t_phon = _track_phon_words(t)
+        if is_pipe_video and any(
+            (pw, aw) in saavn_album_roots for pw in t_phon if len(pw) >= 5 for aw in t_phon if len(aw) >= 5
+        ):
+            continue
+        phon_sigs = {
+            "".join(_phonetic_word(w) for w in _tokenize_words(cand, drop_noise=True))
             for cand in _title_search_candidates(t.get("name") or "")
             if cand
         }
-        sigs.discard("")
-        if not sigs:
+        phon_sigs.discard("")
+        if not phon_sigs:
             tracks.append(t)
             continue
-        if any(s in seen_sigs for s in sigs):
-            # Drop redundant YouTube Video Song channel uploads when studio audio is already present
+        primary_art = re.sub(r"[^a-z0-9]+", "", ((t.get("artists") or [{}])[0].get("name") or "").lower()[:10])
+        if any(s in seen_sigs for s in phon_sigs):
             if is_pipe_video or t.get("source") == "saavn":
                 continue
-            # Also drop exact artist+title duplicate from YouTube when JioSaavn already matched
-            primary_art = re.sub(r"[^a-z0-9]+", "", ((t.get("artists") or [{}])[0].get("name") or "").lower()[:10])
-            if f"{next(iter(sigs))}:{primary_art}" in seen_sigs:
+            if f"{next(iter(phon_sigs))}:{primary_art}" in seen_sigs:
                 continue
-        seen_sigs.update(sigs)
-        primary_art = re.sub(r"[^a-z0-9]+", "", ((t.get("artists") or [{}])[0].get("name") or "").lower()[:10])
-        for s in sigs:
+        seen_sigs.update(phon_sigs)
+        for s in phon_sigs:
             seen_sigs.add(f"{s}:{primary_art}")
         tracks.append(t)
+
+    if q_phon:
+        def _rank_key(t: Dict[str, Any]) -> Tuple[int, int, int, int, int]:
+            tp = _track_phon_words(t)
+            long_hit = len(tp & long_q)
+            all_hit = len(tp & q_phon)
+            has_match = 1 if (long_hit > 0 or all_hit > 0) else 0
+            is_pipe_vid = 1 if "|" in (t.get("name") or "") and "video song" in (t.get("name") or "").lower() else 0
+            return (has_match, long_hit, 1 if t.get("source") == "saavn" else 0, all_hit, 0 if is_pipe_vid else 1)
+
+        tracks.sort(key=_rank_key, reverse=True)
 
     albums = [a for a in (map_yt_album(x) for x in albums_raw) if a]
     artists = [a for a in (map_yt_artist(x) for x in artists_raw) if a]

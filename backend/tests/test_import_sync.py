@@ -464,21 +464,32 @@ class ImportSyncTests(unittest.TestCase):
                     new=AsyncMock(
                         return_value=[
                             {
+                                "id": "saavn-wrong-short",
+                                "name": "Ninne Ninne",
+                                "artists": [{"id": "s-other", "name": "Chakri"}],
+                                "albumName": "Desamuduru",
+                                "duration_ms": 240000,
+                                "language": "telugu",
+                                "source": "saavn",
+                                "previewUrl": "/api/stream/saavn-wrong-short",
+                            },
+                            {
                                 "id": "saavn-nilu123",
-                                "name": "Niluvaddam Ninne",
+                                "name": "Niluvaddham",
                                 "artists": [{"id": "s-karthik", "name": "Karthik"}],
                                 "albumName": "Nuvvostanante Nenoddantana",
                                 "duration_ms": 295000,
                                 "language": "telugu",
                                 "source": "saavn",
                                 "previewUrl": "/api/stream/saavn-nilu123",
-                            }
+                            },
                         ]
                     ),
                 ),
             ):
                 hybrid = asyncio.run(music_service.search_all("Niluvaddam Ninne"))
-            self.assertEqual([t["id"] for t in hybrid["tracks"]], ["saavn-nilu123"])
+            self.assertEqual(hybrid["tracks"][0]["id"], "saavn-nilu123")
+            self.assertNotIn("yt-pipe-nilu", [t["id"] for t in hybrid["tracks"]])
 
     def test_parallel_transfer_and_run_all_syncs(self) -> None:
         fake_yt_hit = [{
