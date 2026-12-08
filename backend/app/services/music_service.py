@@ -262,23 +262,64 @@ async def search_all(query: str) -> Dict[str, Any]:
         playlists_raw = ytmusic.search(query, filter="playlists", limit=10)
         return songs_raw, albums_raw, artists_raw, playlists_raw
 
-    songs_raw, albums_raw, artists_raw, playlists_raw = await asyncio.wait_for(asyncio.to_thread(_run), timeout=15.0)
+    yt_res, saavn_res = await asyncio.gather(
+        asyncio.wait_for(asyncio.to_thread(_run), timeout=15.0),
+        search_jiosaavn_catalog(query, limit=15),
+        return_exceptions=True,
+    )
+
+    if isinstance(yt_res, Exception):
+        songs_raw, albums_raw, artists_raw, playlists_raw = [], [], [], []
+    else:
+        songs_raw, albums_raw, artists_raw, playlists_raw = yt_res
 
     allow_compilations = any(k in key for k in ("mashup", "nonstop", "non-stop", "jukebox", "top 100"))
-    tracks = _clean_yt_songs(songs_raw, allow_compilations=allow_compilations)
+    yt_tracks = _clean_yt_songs(songs_raw, allow_compilations=allow_compilations)
+    saavn_tracks = saavn_res if isinstance(saavn_res, list) else []
+
+    # Merge clean 320kbps JioSaavn studio tracks first, followed by non-duplicate YouTube tracks
+    tracks: List[Dict[str, Any]] = []
+    seen_sigs: Set[str] = set()
+    for t in saavn_tracks + yt_tracks:
+        is_pipe_video = "|" in (t.get("name") or "") and any(
+            k in (t.get("name") or "").lower() for k in ("video song", "video songs", "lyrical", "full video")
+        )
+        sigs = {
+            re.sub(r"[^a-z0-9]+", "", cand.lower())
+            for cand in _title_search_candidates(t.get("name") or "")
+            if cand
+        }
+        sigs.discard("")
+        if not sigs:
+            tracks.append(t)
+            continue
+        if any(s in seen_sigs for s in sigs):
+            # Drop redundant YouTube Video Song channel uploads when studio audio is already present
+            if is_pipe_video or t.get("source") == "saavn":
+                continue
+            # Also drop exact artist+title duplicate from YouTube when JioSaavn already matched
+            primary_art = re.sub(r"[^a-z0-9]+", "", ((t.get("artists") or [{}])[0].get("name") or "").lower()[:10])
+            if f"{next(iter(sigs))}:{primary_art}" in seen_sigs:
+                continue
+        seen_sigs.update(sigs)
+        primary_art = re.sub(r"[^a-z0-9]+", "", ((t.get("artists") or [{}])[0].get("name") or "").lower()[:10])
+        for s in sigs:
+            seen_sigs.add(f"{s}:{primary_art}")
+        tracks.append(t)
+
     albums = [a for a in (map_yt_album(x) for x in albums_raw) if a]
     artists = [a for a in (map_yt_artist(x) for x in artists_raw) if a]
     playlists = [p for p in (map_yt_playlist(x) for x in playlists_raw) if p]
 
     payload = {
-        "tracks": tracks,
+        "tracks": tracks[:30],
         "albums": albums,
         "artists": artists,
         "playlists": playlists,
     }
     _search_cache[key] = (now, payload)
     # Pre-warm top 4 search results in background for near-instant Play
-    schedule_prefetch([t["id"] for t in tracks[:4]])
+    schedule_prefetch([t["id"] for t in payload["tracks"][:4]])
     return payload
 
 
@@ -548,13 +589,19 @@ _KNOCKOFF_TAGS = (
 )
 
 _GENERIC_CHANNEL_WORDS = {
-    "t series", "tseries", "aditya music", "sony music", "sony music south",
-    "sony music india", "zeemusic", "zee music", "zee music company", "saregama",
-    "lahari music", "tips official", "think music", "think music india", "yrf",
+    "t series", "tseries", "t series telugu", "aditya music", "aditya music telugu",
+    "aditya movies", "tips official", "tips telugu", "tips music", "mango music",
+    "sony music", "sony music south", "sony music india", "sonymusicindiavevo",
+    "zeemusic", "zee music", "zee music company", "saregama", "lahari", "lahari music",
+    "think music", "think music india", "yrf", "geetha arts", "silly monks",
     "vevo", "various artists", "unknown artist",
 }
 
 _COMMON_SURNAMES = {"singh", "kumar", "khan", "sharma", "rao", "malik", "devi", "roy", "das", "reddy", "nair", "shinde"}
+_INLINE_VIDEO_NOISE_RE = re.compile(
+    r"\b(?:full\s+video\s+songs?|video\s+songs?|full\s+audio\s+songs?|audio\s+songs?|lyrical\s+video|lyrical|full\s+song|4k|hd|teaser|promo)\b",
+    flags=re.IGNORECASE,
+)
 
 
 def _ascii_fold(text: str) -> str:
@@ -563,19 +610,46 @@ def _ascii_fold(text: str) -> str:
     return normalized.encode("ascii", "ignore").decode("ascii")
 
 
-def _clean_song_title(raw: str) -> str:
-    text = _ascii_fold(raw or "")
+def _clean_segment_title(seg: str) -> str:
     text = re.sub(
         r"\s*[\(\[][^)\]]*(?:from|feat\.?|ft\.?|version|OST|soundtrack|special|remix|reprise|video|audio|lyrical|movie|extended)[^)\]]*[\)\]]",
         " ",
-        text,
+        seg,
         flags=re.IGNORECASE,
     )
     text = re.sub(r"\s*[\(\[].*?[\)\]]", " ", text)
-    if "|" in text:
-        text = text.split("|", 1)[0]
+    text = _INLINE_VIDEO_NOISE_RE.sub(" ", text)
     text = re.sub(r"\s*[-]+\s*", " ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _title_search_candidates(raw: str) -> List[str]:
+    """Return ordered clean song title candidates from YouTube/pipe-delimited titles."""
+    folded = _ascii_fold(raw or "")
+    raw_segments = [s.strip() for s in folded.split("|") if s.strip()]
+    cleaned_segments = [_clean_segment_title(s) for s in raw_segments]
+    cleaned_segments = [s for s in cleaned_segments if s]
+    if not cleaned_segments:
+        return []
+
+    ordered: List[str] = []
+    if len(raw_segments) >= 2:
+        first_low = raw_segments[0].lower()
+        second_low = raw_segments[1].lower()
+        # Titles formatted "<Movie> Video Songs | <Song Title> Video Song | <Actor>" carry song name in seg[1]
+        if any(k in first_low for k in ("video songs", "audio songs", "jukebox", "songs")) or any(
+            k in second_low for k in ("video song", "lyrical", "full song")
+        ):
+            ordered.append(cleaned_segments[1])
+    for cand in cleaned_segments[:2]:
+        if cand not in ordered:
+            ordered.append(cand)
+    return ordered
+
+
+def _clean_song_title(raw: str) -> str:
+    cands = _title_search_candidates(raw)
+    return cands[0] if cands else ""
 
 
 def _clean_artist_name(raw: str) -> str:
@@ -722,7 +796,21 @@ def _score_saavn_candidate(
                 artist_bonus += 4 + len(common)
                 break
         if not matched_artist:
-            return None
+            # Pipe-delimited video uploads (e.g. "<Movie> Video Songs | <Song> | <Actor>") may list an actor/uploader
+            # rather than singer; allow ONLY when exact song title matches AND album matches an alternate pipe segment.
+            pipe_album_ok = False
+            if "|" in raw_title and cand_words == req_title_words and len(req_title_words) >= 2 and cand_album:
+                alb_words = set(_tokenize_words(cand_album, drop_noise=True))
+                for seg in _title_search_candidates(raw_title):
+                    if seg.lower() == clean_title.lower():
+                        continue
+                    seg_words = set(_tokenize_words(seg, drop_noise=True))
+                    if seg_words and len(seg_words & alb_words) >= min(2, len(seg_words)):
+                        pipe_album_ok = True
+                        artist_bonus += 3
+                        break
+            if not pipe_album_ok:
+                return None
     elif req_artist_groups and not cand_artist_tokens:
         # Cannot confirm artist if JioSaavn omitted artist credits for short titles
         if len(req_title_words) < 2 or cand_words != req_title_words:
@@ -761,8 +849,8 @@ def _decrypt_saavn_url(enc_url: str) -> str:
 def _saavn_tiers_for_quality(quality: str = "auto") -> Tuple[Tuple[str, ...], Tuple[str, ...]]:
     if quality == "normal":
         return ("96kbps", "160kbps", "48kbps"), ("_96.", "_160.", "")
-    if quality == "high":
-        return ("160kbps", "96kbps", "320kbps"), ("_160.", "_96.", "_320.")
+    # Deliver 320kbps high-audio first across auto, high, very-high, and lossless tiers
+    return ("320kbps", "160kbps", "96kbps"), ("_320.", "_160.", "")
     return ("320kbps", "160kbps", "96kbps"), ("_320.", "_160.", "")
 
 
@@ -1106,22 +1194,25 @@ async def discover_web_music(
 
 
 async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> Optional[Dict[str, Any]]:
-    clean_title = _clean_song_title(title)
-    clean_artist = _clean_artist_name(artist)
-    queries = []
-    for q in (f"{clean_title} {clean_artist}".strip(), clean_title):
-        if q and q not in queries:
-            queries.append(q)
-    if not queries:
+    title_candidates = _title_search_candidates(title)
+    if not title_candidates:
         return None
+    clean_title = title_candidates[0]
+    clean_artist = _clean_artist_name(artist)
+    search_pairs: List[Tuple[str, str]] = []
+    for cand_t in title_candidates:
+        for q in (f"{cand_t} {clean_artist}".strip(), cand_t):
+            pair = (q, cand_t)
+            if q and pair not in search_pairs:
+                search_pairs.append(pair)
 
-    req_title_words = set(_tokenize_words(clean_title, drop_noise=True))
     req_artist_groups, _ = _extract_requested_artist_groups(artist, title)
     saavn_tiers, saavn_suffixes = _saavn_tiers_for_quality(quality)
 
     client = _get_http_client()
     # 1. Try Cloudflare-fronted Saavn API first (works cleanly from Render US without India geo-blocking)
-    for q in queries:
+    for q, cand_t in search_pairs:
+        req_title_words = set(_tokenize_words(cand_t, drop_noise=True))
         try:
             sr = await client.get(
                 "https://saavn.sumit.co/api/search/songs",
@@ -1132,7 +1223,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
                 sdata = (sr.json().get("data") or {}).get("results") or []
                 scored = []
                 for item in sdata:
-                    sc = _score_saavn_candidate(item, title, clean_title, req_title_words, req_artist_groups, is_sumit=True)
+                    sc = _score_saavn_candidate(item, title, cand_t, req_title_words, req_artist_groups, is_sumit=True)
                     if sc is not None:
                         scored.append((sc, item))
                 if scored:
@@ -1153,7 +1244,8 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
             continue
 
     # 2. Direct JioSaavn encrypted full-song endpoint fallback
-    for q in queries:
+    for q, cand_t in search_pairs:
+        req_title_words = set(_tokenize_words(cand_t, drop_noise=True))
         try:
             r = await client.get(
                 "https://www.jiosaavn.com/api.php",
@@ -1172,7 +1264,7 @@ async def _resolve_jiosaavn(title: str, artist: str, quality: str = "auto") -> O
             results = r.json().get("results") or []
             scored_direct = []
             for item in results:
-                sc = _score_saavn_candidate(item, title, clean_title, req_title_words, req_artist_groups, is_sumit=False)
+                sc = _score_saavn_candidate(item, title, cand_t, req_title_words, req_artist_groups, is_sumit=False)
                 if sc is not None:
                     scored_direct.append((sc, item))
             if not scored_direct:

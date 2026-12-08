@@ -24,14 +24,40 @@ function asciiFold(raw: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-function cleanSearchTitle(raw: string): string {
-  return asciiFold(raw)
+const INLINE_VIDEO_NOISE_RE =
+  /\b(?:full\s+video\s+songs?|video\s+songs?|full\s+audio\s+songs?|audio\s+songs?|lyrical\s+video|lyrical|full\s+song|4k|hd|teaser|promo)\b/gi;
+
+function cleanSegmentTitle(seg: string): string {
+  return seg
     .replace(/\s*[\(\[][^)\]]*(?:from|feat\.?|ft\.?|version|ost|soundtrack|special|remix|reprise|video|audio|lyrical|movie|extended)[^)\]]*[\)\]]/gi, ' ')
     .replace(/\s*[\(\[].*?[\)\]]/g, ' ')
-    .split('|')[0]
+    .replace(INLINE_VIDEO_NOISE_RE, ' ')
     .replace(/[-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function extractTitleCandidates(raw: string): string[] {
+  const folded = asciiFold(raw);
+  const rawSegs = folded.split('|').map((s) => s.trim()).filter(Boolean);
+  const cleaned = rawSegs.map(cleanSegmentTitle).filter(Boolean);
+  if (cleaned.length === 0) return [];
+  const ordered: string[] = [];
+  if (rawSegs.length >= 2) {
+    const firstLow = rawSegs[0].toLowerCase();
+    const secondLow = rawSegs[1].toLowerCase();
+    if (/(video songs|audio songs|jukebox|songs)/.test(firstLow) || /(video song|lyrical|full song)/.test(secondLow)) {
+      ordered.push(cleaned[1]);
+    }
+  }
+  for (const cand of cleaned.slice(0, 2)) {
+    if (!ordered.includes(cand)) ordered.push(cand);
+  }
+  return ordered;
+}
+
+function cleanSearchTitle(raw: string): string {
+  return extractTitleCandidates(raw)[0] || '';
 }
 
 const STOP_WORDS = new Set([
@@ -47,9 +73,11 @@ const KNOCKOFF_TAGS = [
 ];
 
 const GENERIC_CHANNELS = new Set([
-  't series', 'tseries', 'aditya music', 'sony music', 'sony music south',
-  'sony music india', 'zeemusic', 'zee music', 'zee music company', 'saregama',
-  'lahari music', 'tips official', 'think music', 'think music india', 'yrf',
+  't series', 'tseries', 't series telugu', 'aditya music', 'aditya music telugu',
+  'aditya movies', 'tips official', 'tips telugu', 'tips music', 'mango music',
+  'sony music', 'sony music south', 'sony music india', 'sonymusicindiavevo',
+  'zeemusic', 'zee music', 'zee music company', 'saregama', 'lahari', 'lahari music',
+  'think music', 'think music india', 'yrf', 'geetha arts', 'silly monks',
   'vevo', 'various artists', 'unknown artist',
 ]);
 
@@ -105,8 +133,7 @@ interface ResolvedStream {
 
 function getEffectiveBitratePreference(mode: AudioQualityMode): '320kbps' | '160kbps' | '96kbps' {
   if (mode === 'normal') return '96kbps';
-  if (mode === 'high') return '160kbps';
-  if (mode === 'lossless' || mode === 'very-high') return '320kbps';
+  if (mode === 'high' || mode === 'lossless' || mode === 'very-high') return '320kbps';
 
   // Auto adaptive check via Network Information API
   const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { connection?: { effectiveType?: string; downlink?: number } }) : null;
@@ -174,17 +201,23 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
   }
 
   const artist = track.artists[0]?.name?.split(/[,&/]/)[0]?.trim() || '';
-  const cleanedTitle = cleanSearchTitle(track.name);
-  const queries = [`${cleanedTitle} ${artist}`.trim(), cleanedTitle].filter(
-    (q, idx, arr) => q.length > 0 && arr.indexOf(q) === idx
-  );
-  const wantedWords = significantWords(cleanedTitle, true);
-  const wantedSet = new Set(wantedWords);
+  const titleCandidates = extractTitleCandidates(track.name);
+  if (titleCandidates.length === 0) return null;
+  const searchPairs: Array<{ query: string; cleanedTitle: string }> = [];
+  for (const candTitle of titleCandidates) {
+    for (const q of [`${candTitle} ${artist}`.trim(), candTitle]) {
+      if (q && !searchPairs.some((p) => p.query === q && p.cleanedTitle === candTitle)) {
+        searchPairs.push({ query: q, cleanedTitle: candTitle });
+      }
+    }
+  }
   const reqArtistGroups = extractRequestedArtistGroups(track);
   const reqRawLow = asciiFold(track.name).toLowerCase();
   const order = bitrateOrderForMode(mode);
 
-  for (const term of queries) {
+  for (const { query: term, cleanedTitle } of searchPairs) {
+    const wantedWords = significantWords(cleanedTitle, true);
+    const wantedSet = new Set(wantedWords);
     try {
       const res = await fetch(
         `https://saavn.sumit.co/api/search/songs?query=${encodeURIComponent(term)}&limit=6`
@@ -260,6 +293,19 @@ async function fetchSaavnFullSongUrl(track: TrackObject, mode: AudioQualityMode)
               artistMatched = true;
               artistBonus += 4 + common.length;
               break;
+            }
+          }
+          if (!artistMatched && track.name.includes('|') && candWords.size === wantedSet.size && wantedSet.size >= 2 && item.album?.name) {
+            const albWords = new Set(significantWords(item.album.name, true));
+            for (const seg of titleCandidates) {
+              if (seg.toLowerCase() === cleanedTitle.toLowerCase()) continue;
+              const segWords = significantWords(seg, true);
+              const matchingSeg = segWords.filter((w) => albWords.has(w)).length;
+              if (segWords.length > 0 && matchingSeg >= Math.min(2, segWords.length)) {
+                artistMatched = true;
+                artistBonus += 3;
+                break;
+              }
             }
           }
           if (!artistMatched) continue;

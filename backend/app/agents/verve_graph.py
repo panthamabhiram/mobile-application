@@ -554,14 +554,13 @@ async def _gemini_web_discovery_seeds(query: str, requested_langs: List[str], mo
         return [], []
     try:
         llm = gemini_utils.create_gemini_llm(gemini_key, temperature=0.35, timeout=6)
-        lang_text = ", ".join(requested_langs) if requested_langs else "any popular global + Indian languages matching the query"
+        lang_text = ", ".join(requested_langs) if requested_langs else "matching query language"
         target_mood = mood_profile.get("target_mood", "general")
         prompt = (
-            "You are a music web discovery planner. Return ONLY compact single-line JSON with NO markdown and NO newlines inside strings:\n"
-            "{\"web_queries\": [\"2 concise search phrases\"], \"seed_songs\": [\"up to 6 real famous Song Title Artist names\"]}\n"
-            f"Rules: Target mood={target_mood}. Target language={lang_text}. "
-            "If user is in a bad/low mood and did NOT ask for sad songs, choose genuinely UPLIFTING, ENERGIZING, HAPPY songs — NEVER sad or heartbreak songs.\n"
-            f"User request: {query}"
+            "Role: Music web query planner.\n"
+            f"Constraints: mood={target_mood}; lang={lang_text}. For bad/low mood, pick uplifting/happy tracks (no sad songs).\n"
+            f"Request: {query}\n"
+            "Output ONLY single-line JSON (no markdown): {\"web_queries\":[\"2 short queries\"],\"seed_songs\":[\"up to 6 Title Artist\"]}"
         )
         msg = await asyncio.wait_for(llm.ainvoke(prompt), timeout=6.5)
         parsed = gemini_utils.parse_gemini_json(msg.content)
@@ -841,46 +840,38 @@ async def playlist_builder_node(state: VerveAgentState) -> Dict[str, Any]:
             catalog_json = [
                 {
                     "id": t["id"],
-                    "title": t["name"],
-                    "album": t.get("albumName") or "",
-                    "artist": ", ".join(a["name"] for a in t.get("artists", [])),
-                    "language": t.get("language") or "",
-                    "source": "recent_plays" if t.get("source_agent") == "History Search" else "web_discovery",
-                    "note": t.get("reason") or "",
+                    "t": t["name"],
+                    "alb": t.get("albumName") or "",
+                    "art": ", ".join(a["name"] for a in t.get("artists", [])),
+                    "lang": t.get("language") or "",
+                    "src": "hist" if t.get("source_agent") == "History Search" else "web",
                 }
-                for t in interleaved[:26]
+                for t in interleaved[:24]
             ]
             if intent == "qa_history":
                 prompt = (
-                    "You are Verve AI DJ. The user is asking a question about their recent listening history.\n"
-                    "Identify which recent_plays tracks are sad/emotional/slow vs upbeat/good/happy using title, album, and artist.\n"
-                    "Answer directly in 2-4 helpful sentences inside \"reply\", and optionally include matching id strings in \"selected_ids\" (or [] if none match).\n"
-                    "NEVER invent or modify any id. Return ONLY single-line valid JSON with NO raw newlines inside string values.\n\n"
-                    f"User Question: {query}\n\nRecent Listening History:\n{json.dumps(catalog_json, ensure_ascii=False)}"
+                    "Role: Verve AI DJ. Analyze `hist` items (t/alb/art) to classify sad/slow vs upbeat/happy songs.\n"
+                    f"Question: {query}\n"
+                    f"History: {json.dumps(catalog_json, ensure_ascii=False)}\n"
+                    "Output ONLY single-line JSON (never invent ids): {\"reply\":\"2-4 direct sentences\",\"selected_ids\":[]}"
                 )
             else:
-                lang_rule = (
-                    f"STRICT LANGUAGE RULE: User specifically requested {', '.join(sorted(canonical_langs))}. Select ONLY songs in that language unless almost none are in the candidate list."
-                    if canonical_langs
-                    else "Match the language variety appropriate for a broad upbeat/mood-lifting mix."
-                )
-                mood_rule = (
-                    "MOOD & HISTORY RULE: User is feeling low/bad or wants uplifting/energetic songs. You MUST identify sad, heartbreak, or slow melancholy songs in recent_plays and EXCLUDE them. "
-                    "Keep at most 2 genuinely upbeat/feel-good recent_plays tracks (only if they match language and energetic mood) and fill the rest with high-energy/uplifting web_discovery tracks."
-                    if target_mood in ("uplifting_energetic", "uplifting_feelgood")
-                    else "Blend recent_plays and web_discovery tracks that match the user's exact request."
-                )
-                separate_rule = (
-                    "SEPARATE WEB PLAYLIST RULE: Prioritize fresh web_discovery songs rather than repeating recent plays."
-                    if mood_profile["wants_web_separate"]
-                    else ""
-                )
+                rules = [
+                    f"lang={','.join(sorted(canonical_langs))}" if canonical_langs else "lang=any matching",
+                    (
+                        "exclude sad/slow hist; keep <=2 upbeat hist + mostly web"
+                        if target_mood in ("uplifting_energetic", "uplifting_feelgood")
+                        else "match user mood/request"
+                    ),
+                ]
+                if mood_profile["wants_web_separate"]:
+                    rules.append("prioritize web over hist")
                 prompt = (
-                    "You are Verve AI DJ (Playlist Builder). Curate UP TO 10 verified tracks ONLY from the JSON list below.\n"
-                    f"{lang_rule}\n{mood_rule}\n{separate_rule}\n"
-                    "NEVER invent, modify, or guess any track id. Return ONLY single-line valid JSON with NO raw newlines inside string values, "
-                    "using keys \"reply\" (1-2 warm sentences explaining which mood/language vibe you picked and if sad/off-mood recent plays were filtered out) and \"selected_ids\" (array of exact id strings).\n\n"
-                    f"User Request: {query}\n\nVerified Candidates:\n{json.dumps(catalog_json, ensure_ascii=False)}"
+                    f"Role: Verve AI DJ. Pick <=10 valid IDs ONLY from Candidates.\n"
+                    f"Constraints: {'; '.join(rules)}. Never alter/invent IDs.\n"
+                    f"Request: {query}\n"
+                    f"Candidates: {json.dumps(catalog_json, ensure_ascii=False)}\n"
+                    "Output ONLY single-line JSON: {\"reply\":\"1-2 warm sentences\",\"selected_ids\":[\"id\"]}"
                 )
             ai_msg = await llm.ainvoke(prompt)
             parsed = gemini_utils.parse_gemini_json(ai_msg.content)

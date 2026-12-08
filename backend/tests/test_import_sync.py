@@ -422,6 +422,63 @@ class ImportSyncTests(unittest.TestCase):
             self.assertIsNotNone(ok)
             self.assertEqual(ok["url"], "https://aac.saavncdn.com/gehra_hua_320.mp4")
 
+            # Pipe-delimited "<Movie> Video Songs | <Song> Video Song | <Actor>" must resolve <Song>
+            fake_catalog["niluvaddam ninne tips telugu"] = [
+                {
+                    "id": "nilu123",
+                    "name": "Niluvaddam Ninne",
+                    "language": "telugu",
+                    "primaryArtists": "Karthik, Sumangali, Devi Sri Prasad",
+                    "artists": {"primary": [{"name": "Karthik"}, {"name": "Devi Sri Prasad"}]},
+                    "album": {"name": "Nuvvostanante Nenoddantana"},
+                    "duration": "295",
+                    "downloadUrl": [{"quality": "320kbps", "url": "https://aac.saavncdn.com/niluvaddam_320.mp4"}],
+                }
+            ]
+            pipe_ok = asyncio.run(
+                music_service._resolve_jiosaavn(
+                    "Nuvvostanante Nenoddantana Video Songs | Niluvaddam Ninne Video Song | Siddharth",
+                    "Tips Telugu",
+                )
+            )
+            self.assertIsNotNone(pipe_ok)
+            self.assertEqual(pipe_ok["url"], "https://aac.saavncdn.com/niluvaddam_320.mp4")
+
+            # Hybrid search_all prioritizes clean studio 320kbps saavn track ahead of duplicate pipe Video Song upload
+            music_service._search_cache.clear()
+            yt_pipe_hit = [
+                {
+                    "videoId": "yt-pipe-nilu",
+                    "title": "Nuvvostanante Nenoddantana Video Songs | Niluvaddam Ninne Video Song | Siddharth",
+                    "artists": [{"id": "a-tips", "name": "Tips Telugu"}],
+                    "album": {"id": "alb-nn", "name": "Nuvvostanante Nenoddantana"},
+                    "duration": "4:55",
+                    "thumbnails": [],
+                }
+            ]
+            with (
+                patch("app.services.music_service.ytmusic.search", return_value=yt_pipe_hit),
+                patch(
+                    "app.services.music_service.search_jiosaavn_catalog",
+                    new=AsyncMock(
+                        return_value=[
+                            {
+                                "id": "saavn-nilu123",
+                                "name": "Niluvaddam Ninne",
+                                "artists": [{"id": "s-karthik", "name": "Karthik"}],
+                                "albumName": "Nuvvostanante Nenoddantana",
+                                "duration_ms": 295000,
+                                "language": "telugu",
+                                "source": "saavn",
+                                "previewUrl": "/api/stream/saavn-nilu123",
+                            }
+                        ]
+                    ),
+                ),
+            ):
+                hybrid = asyncio.run(music_service.search_all("Niluvaddam Ninne"))
+            self.assertEqual([t["id"] for t in hybrid["tracks"]], ["saavn-nilu123"])
+
     def test_parallel_transfer_and_run_all_syncs(self) -> None:
         fake_yt_hit = [{
             "videoId": "vid_parallel_001",
